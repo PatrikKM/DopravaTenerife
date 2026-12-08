@@ -21,6 +21,7 @@ import cz.tenerife.doprava.feature.settings.SettingsViewModel
 @Composable
 fun AppNavHost(
     appContainer: AppContainer,
+    onExitApp: () -> Unit = {},
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController()
 ) {
@@ -61,7 +62,8 @@ fun AppNavHost(
                     navController.navigate(TitsaLinesDestination) {
                         launchSingleTop = true
                     }
-                }
+                },
+                onExitApp = onExitApp
             )
         }
 

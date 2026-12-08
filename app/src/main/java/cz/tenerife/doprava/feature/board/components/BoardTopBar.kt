@@ -19,13 +19,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AddLocationAlt
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.DirectionsBus
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
@@ -60,30 +63,38 @@ import cz.tenerife.doprava.core.ui.theme.BoardSurfaceElevated
 import cz.tenerife.doprava.core.ui.theme.BoardTextPrimary
 import cz.tenerife.doprava.core.ui.theme.BoardTextSecondary
 import cz.tenerife.doprava.core.ui.theme.LedAmber
+import cz.tenerife.doprava.core.ui.theme.LedAmberContainer
+import cz.tenerife.doprava.core.ui.theme.StatusMajorDelay
+import cz.tenerife.doprava.core.ui.theme.StatusMajorDelayContainer
 import cz.tenerife.doprava.data.gtfs.GtfsSyncState
 import cz.tenerife.doprava.feature.board.BoardChromeState
 
 /**
  * Station board header bar with:
- * - Full-width station dropdown switcher so long station names remain completely readable
- * - Live Atlantic/Canary monospace clock + dynamic "Živě" / "Offline GTFS" badge
- * - Compact action controls for Live Refresh, Settings, and GTFS update menu
+ * - Prominent `Zpět` button (when a station is open) returning to the unselected search home,
+ *   and `Ukončit` button cleanly terminating the application
+ * - Full-width station switcher when a station is selected
+ * - Live Atlantic/Canary clock + dynamic source badge + Refresh, Settings, and menu
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BoardTopBar(
     chromeState: BoardChromeState,
     onSelectStation: (String) -> Unit,
+    onBackToSearch: () -> Unit = {},
+    onPinStationClick: () -> Unit = {},
     onAddStationClick: () -> Unit,
     onRefreshLiveClick: () -> Unit,
     onSyncGtfsClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    modifier: Modifier = Modifier,
     onTitsaLinesClick: () -> Unit = {},
+    onExitApp: () -> Unit = {},
+    modifier: Modifier = Modifier,
     extraActions: @Composable RowScope.() -> Unit = {}
 ) {
     var stationMenuExpanded by remember { mutableStateOf(false) }
     var actionsMenuExpanded by remember { mutableStateOf(false) }
+    val activeStation = chromeState.selectedStation
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -93,92 +104,202 @@ fun BoardTopBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                StationSelectorButton(
-                    selectedStation = chromeState.selectedStation,
-                    onClick = { stationMenuExpanded = true },
-                    modifier = Modifier.fillMaxWidth()
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                if (activeStation != null) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(BoardSurfaceElevated)
+                            .border(1.dp, BoardBorder, RoundedCornerShape(8.dp))
+                            .clickable(onClick = onBackToSearch)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = "Zpět na vyhledávání",
+                            tint = LedAmber,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Zpět",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = BoardTextPrimary,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DirectionsBus,
+                            contentDescription = null,
+                            tint = LedAmber,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = "Doprava Tenerife",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = BoardTextPrimary,
+                            softWrap = true,
+                            maxLines = Int.MAX_VALUE
+                        )
+                    }
+                }
 
-                val dropdownWidth = (LocalConfiguration.current.screenWidthDp - 32).coerceAtLeast(280).dp
-                DropdownMenu(
-                    expanded = stationMenuExpanded,
-                    onDismissRequest = { stationMenuExpanded = false },
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Row(
                     modifier = Modifier
-                        .background(BoardSurfaceElevated)
-                        .width(dropdownWidth)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(StatusMajorDelayContainer)
+                        .border(1.dp, StatusMajorDelay.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                        .clickable(onClick = onExitApp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    chromeState.stations.forEach { station ->
-                        val isSelected = station.id == chromeState.selectedStation.id
+                    Icon(
+                        imageVector = Icons.Outlined.PowerSettingsNew,
+                        contentDescription = "Ukončit aplikaci",
+                        tint = StatusMajorDelay,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Ukončit",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = StatusMajorDelay,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            if (activeStation != null) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    StationSelectorButton(
+                        selectedStation = activeStation,
+                        onClick = { stationMenuExpanded = true },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    val dropdownWidth = (LocalConfiguration.current.screenWidthDp - 32).coerceAtLeast(280).dp
+                    DropdownMenu(
+                        expanded = stationMenuExpanded,
+                        onDismissRequest = { stationMenuExpanded = false },
+                        modifier = Modifier
+                            .background(BoardSurfaceElevated)
+                            .width(dropdownWidth)
+                    ) {
+                        chromeState.stations.forEach { station ->
+                            val isSelected = station.id == activeStation.id
+                            DropdownMenuItem(
+                                text = {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = station.stationName,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = if (isSelected) LedAmber else BoardTextPrimary,
+                                            softWrap = true,
+                                            maxLines = Int.MAX_VALUE
+                                        )
+                                        val meta = if (station.titsaStopIds.isNotEmpty()) {
+                                            "${station.city} · TITSA ${station.titsaStopIds.joinToString()}"
+                                        } else {
+                                            station.city
+                                        }
+                                        Text(
+                                            text = meta,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = BoardTextSecondary,
+                                            softWrap = true,
+                                            maxLines = Int.MAX_VALUE
+                                        )
+                                    }
+                                },
+                                trailingIcon = {
+                                    if (isSelected) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Check,
+                                            contentDescription = null,
+                                            tint = LedAmber
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    stationMenuExpanded = false
+                                    onSelectStation(station.id)
+                                }
+                            )
+                        }
+
+                        HorizontalDivider(color = BoardDivider)
+
                         DropdownMenuItem(
                             text = {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = station.stationName,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = if (isSelected) LedAmber else BoardTextPrimary,
-                                        softWrap = true,
-                                        maxLines = Int.MAX_VALUE
-                                    )
-                                    val meta = if (station.titsaStopIds.isNotEmpty()) {
-                                        "${station.city} · TITSA ${station.titsaStopIds.joinToString()}"
-                                    } else {
-                                        station.city
-                                    }
-                                    Text(
-                                        text = meta,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = BoardTextSecondary,
-                                        softWrap = true,
-                                        maxLines = Int.MAX_VALUE
-                                    )
-                                }
+                                Text(
+                                    text = "Přidat další stanici…",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = LedAmber
+                                )
                             },
-                            trailingIcon = {
-                                if (isSelected) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Check,
-                                        contentDescription = null,
-                                        tint = LedAmber
-                                    )
-                                }
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.AddLocationAlt,
+                                    contentDescription = null,
+                                    tint = LedAmber
+                                )
                             },
                             onClick = {
                                 stationMenuExpanded = false
-                                onSelectStation(station.id)
+                                onAddStationClick()
                             }
                         )
                     }
+                }
 
-                    HorizontalDivider(color = BoardDivider)
-
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = "Přidat další stanici…",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = LedAmber
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Outlined.AddLocationAlt,
-                                contentDescription = null,
-                                tint = LedAmber
-                            )
-                        },
-                        onClick = {
-                            stationMenuExpanded = false
-                            onAddStationClick()
-                        }
-                    )
+                if (!chromeState.isSelectedStationSaved) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(LedAmberContainer)
+                            .border(1.dp, LedAmber.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                            .clickable(onClick = onPinStationClick)
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.BookmarkAdd,
+                            contentDescription = null,
+                            tint = LedAmber,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Uložit zastávku mezi oblíbené stanice",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = LedAmber,
+                            softWrap = true,
+                            maxLines = Int.MAX_VALUE
+                        )
+                    }
                 }
             }
 
@@ -220,10 +341,12 @@ fun BoardTopBar(
                                 softWrap = false
                             )
                         }
-                        DataSourceBadge(
-                            mode = chromeState.dataSourceMode,
-                            modifier = Modifier.align(Alignment.CenterVertically)
-                        )
+                        if (activeStation != null) {
+                            DataSourceBadge(
+                                mode = chromeState.dataSourceMode,
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            )
+                        }
                     }
 
                     Row(
@@ -231,24 +354,26 @@ fun BoardTopBar(
                     ) {
                         extraActions()
 
-                        IconButton(
-                            onClick = onRefreshLiveClick,
-                            enabled = !chromeState.isRefreshing,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            if (chromeState.isRefreshing) {
-                                CircularProgressIndicator(
-                                    color = LedAmber,
-                                    strokeWidth = 2.dp,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Outlined.Refresh,
-                                    contentDescription = "Obnovit živá data",
-                                    tint = BoardTextPrimary,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                        if (activeStation != null) {
+                            IconButton(
+                                onClick = onRefreshLiveClick,
+                                enabled = !chromeState.isRefreshing,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                if (chromeState.isRefreshing) {
+                                    CircularProgressIndicator(
+                                        color = LedAmber,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Refresh,
+                                        contentDescription = "Obnovit živá data",
+                                        tint = BoardTextPrimary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
 
@@ -341,6 +466,27 @@ fun BoardTopBar(
                                         onSyncGtfsClick()
                                     }
                                 )
+                                HorizontalDivider(color = BoardDivider)
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "Ukončit aplikaci",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = StatusMajorDelay
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.PowerSettingsNew,
+                                            contentDescription = null,
+                                            tint = StatusMajorDelay
+                                        )
+                                    },
+                                    onClick = {
+                                        actionsMenuExpanded = false
+                                        onExitApp()
+                                    }
+                                )
                             }
                         }
                     }
@@ -348,7 +494,8 @@ fun BoardTopBar(
 
                 val statusDetails = buildList {
                     add("Atlantic/Canary · ${chromeState.currentCanaryDateFormatted}")
-                    if (chromeState.dataSourceMode == DataSourceMode.LIVE_TITSA &&
+                    if (activeStation != null &&
+                        chromeState.dataSourceMode == DataSourceMode.LIVE_TITSA &&
                         chromeState.lastLiveUpdatedFormatted != null
                     ) {
                         add("Živě: ${chromeState.lastLiveUpdatedFormatted}")

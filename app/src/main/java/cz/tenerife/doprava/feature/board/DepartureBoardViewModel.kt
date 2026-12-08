@@ -31,7 +31,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -53,13 +52,14 @@ class DepartureBoardViewModel(
 ) : ViewModel() {
 
     private val activeScope: CoroutineScope = coroutineScopeOverride ?: viewModelScope
-    private val selectedStationId = MutableStateFlow(stationRegistry.getDefaultStation().id)
+    private val selectedStationId = MutableStateFlow<String?>(null)
     private val searchQuery = MutableStateFlow("")
+    private val stationSearchQuery = MutableStateFlow("")
+    private val stationSearchResults = MutableStateFlow<List<StationSearchResult>>(emptyList())
     private val onlyFavoritesFilter = MutableStateFlow(false)
     private val isRefreshing = MutableStateFlow(false)
     private val currentCanaryTime = MutableStateFlow(canaryClock.now())
     private val refreshTrigger = MutableStateFlow(0)
-    private var initialStationRestored = false
 
     private val _stopSearchResults = MutableStateFlow<List<StopSearchGroup>>(emptyList())
     val stopSearchResults: StateFlow<List<StopSearchGroup>> = _stopSearchResults.asStateFlow()
@@ -79,9 +79,12 @@ class DepartureBoardViewModel(
         stationsFlow,
         selectedStationId
     ) { stations, chosenId ->
-        stations.firstOrNull { it.id == chosenId }
-            ?: stations.firstOrNull()
-            ?: stationRegistry.getDefaultStation()
+        if (chosenId == null) {
+            null
+        } else {
+            stations.firstOrNull { it.id == chosenId }
+                ?: stationRegistry.getStationById(chosenId)
+        }
     }
 
     val chromeState: StateFlow<BoardChromeState> = combine(
@@ -89,6 +92,8 @@ class DepartureBoardViewModel(
         selectedStationFlow,
         currentCanaryTime,
         searchQuery,
+        stationSearchQuery,
+        stationSearchResults,
         isRefreshing,
         departureRepository.observeDataSourceMode(),
         departureRepository.observeLastUpdated(),
@@ -99,18 +104,22 @@ class DepartureBoardViewModel(
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val stations = values[0] as List<StationConfig>
-        val station = values[1] as StationConfig
+        val station = values[1] as StationConfig?
         val now = values[2] as ZonedDateTime
         val query = values[3] as String
-        val refreshing = values[4] as Boolean
-        val mode = values[5] as DataSourceMode
-        val lastGtfsUpdated = values[6] as ZonedDateTime?
-        val lastLiveUpdated = values[7] as ZonedDateTime?
-        val syncState = values[8] as GtfsSyncState
-        val settings = values[9] as AppSettings
-        val favoritesOnly = values[10] as Boolean
+        val homeQuery = values[4] as String
+        @Suppress("UNCHECKED_CAST")
+        val homeResults = values[5] as List<StationSearchResult>
+        val refreshing = values[6] as Boolean
+        val mode = values[7] as DataSourceMode
+        val lastGtfsUpdated = values[8] as ZonedDateTime?
+        val lastLiveUpdated = values[9] as ZonedDateTime?
+        val syncState = values[10] as GtfsSyncState
+        val settings = values[11] as AppSettings
+        val favoritesOnly = values[12] as Boolean
 
         val syncBusy = syncState is GtfsSyncState.Downloading || syncState is GtfsSyncState.Importing
+        val isSaved = station == null || stations.any { it.id == station.id }
 
         BoardChromeState(
             stations = stations,
@@ -123,6 +132,9 @@ class DepartureBoardViewModel(
             lastLiveUpdatedFormatted = lastLiveUpdated?.format(SystemCanaryClock.TIME_SECONDS_FORMATTER),
             gtfsSyncState = syncState,
             searchQuery = query,
+            stationSearchQuery = homeQuery,
+            stationSearchResults = homeResults,
+            isSelectedStationSaved = isSaved,
             isRefreshing = refreshing || syncBusy,
             favoriteLines = settings.favoriteLines,
             onlyFavoritesFilter = favoritesOnly,
@@ -140,58 +152,49 @@ class DepartureBoardViewModel(
     ) { station, _ ->
         station
     }.flatMapLatest { station ->
-        combine(
-            departureRepository.observeDepartures(station.id),
-            departureRepository.observeDataSourceMode(),
-            departureRepository.observeLastUpdated(),
-            searchQuery,
-            settingsFlow,
-            onlyFavoritesFilter
-        ) { values ->
-            @Suppress("UNCHECKED_CAST")
-            val departures = values[0] as List<Departure>
-            val mode = values[1] as DataSourceMode
-            val lastUpdated = values[2] as ZonedDateTime?
-            val query = values[3] as String
-            val settings = values[4] as AppSettings
-            val favoritesOnly = values[5] as Boolean
+        if (station == null) {
+            flowOf(DepartureBoardUiState.NoStationSelected)
+        } else {
+            combine(
+                departureRepository.observeDepartures(station.id),
+                departureRepository.observeDataSourceMode(),
+                departureRepository.observeLastUpdated(),
+                searchQuery,
+                settingsFlow,
+                onlyFavoritesFilter
+            ) { values ->
+                @Suppress("UNCHECKED_CAST")
+                val departures = values[0] as List<Departure>
+                val mode = values[1] as DataSourceMode
+                val lastUpdated = values[2] as ZonedDateTime?
+                val query = values[3] as String
+                val settings = values[4] as AppSettings
+                val favoritesOnly = values[5] as Boolean
 
-            mapToUiState(
-                station = station,
-                departures = departures,
-                mode = mode,
-                lastUpdated = lastUpdated,
-                query = query,
-                settings = settings,
-                favoritesOnly = favoritesOnly
-            )
-        }.catch { throwable ->
-            emit(
-                DepartureBoardUiState.Error(
-                    message = throwable.message ?: "Neočekávaná chyba při načítání odjezdů."
+                mapToUiState(
+                    station = station,
+                    departures = departures,
+                    mode = mode,
+                    lastUpdated = lastUpdated,
+                    query = query,
+                    settings = settings,
+                    favoritesOnly = favoritesOnly
                 )
-            )
+            }.catch { throwable ->
+                emit(
+                    DepartureBoardUiState.Error(
+                        message = throwable.message ?: "Neočekávaná chyba při načítání odjezdů."
+                    )
+                )
+            }
         }
     }.stateIn(
         scope = activeScope,
         started = SharingStarted.WhileSubscribed(5_000L),
-        initialValue = DepartureBoardUiState.Loading
+        initialValue = DepartureBoardUiState.NoStationSelected
     )
 
     init {
-        userPreferencesRepository?.let { prefsRepo ->
-            activeScope.launch {
-                val savedSettings = prefsRepo.settingsFlow.first()
-                if (!initialStationRestored) {
-                    initialStationRestored = true
-                    val savedId = savedSettings.selectedStationId
-                    if (savedId != null && stationRegistry.getStationById(savedId) != null) {
-                        selectedStationId.value = savedId
-                    }
-                }
-            }
-        }
-
         if (enableClockTicker) {
             activeScope.launch {
                 while (true) {
@@ -202,16 +205,123 @@ class DepartureBoardViewModel(
         }
     }
 
+    fun onBackToSearch() {
+        selectedStationId.value = null
+        searchQuery.value = ""
+        onlyFavoritesFilter.value = false
+        stationSearchQuery.value = ""
+        stationSearchResults.value = emptyList()
+    }
+
+    fun onStationSearchQueryChange(query: String) {
+        stationSearchQuery.value = query
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            stationSearchResults.value = emptyList()
+            return
+        }
+        activeScope.launch {
+            val matches = computeHomeSearchResults(trimmed)
+            if (stationSearchQuery.value.trim() == trimmed) {
+                stationSearchResults.value = matches
+            }
+        }
+    }
+
+    fun onClearStationSearch() {
+        stationSearchQuery.value = ""
+        stationSearchResults.value = emptyList()
+    }
+
+    fun onSubmitStationSearch() {
+        val currentResults = stationSearchResults.value
+        if (currentResults.isNotEmpty()) {
+            onOpenSearchResult(currentResults.first())
+            return
+        }
+        val trimmed = stationSearchQuery.value.trim()
+        if (trimmed.isEmpty()) return
+
+        activeScope.launch {
+            val matches = computeHomeSearchResults(trimmed)
+            stationSearchResults.value = matches
+            matches.firstOrNull()?.let { first ->
+                onOpenSearchResult(first)
+            }
+        }
+    }
+
+    fun onOpenSearchResult(result: StationSearchResult) {
+        when (result) {
+            is StationSearchResult.SavedStation -> {
+                onSelectStation(result.station.id)
+            }
+
+            is StationSearchResult.GtfsGroup -> {
+                val group = result.group
+                val allStations = stationRegistry.getStations()
+                val existing = allStations.firstOrNull { station ->
+                    station.id == "custom_${group.primaryStop.stopId}" ||
+                        station.titsaStopIds.any { id -> id in group.allStopIds || id in group.allStopCodes }
+                }
+                if (existing != null) {
+                    onSelectStation(existing.id)
+                    return
+                }
+
+                val allCodes = (group.allStopIds + group.allStopCodes).distinct()
+                val subtitle = if (group.isBidirectional) {
+                    "TITSA ${group.allStopCodes.joinToString()} · Oba směry"
+                } else {
+                    "TITSA ${group.allStopCodes.first()} · Vyhledaná zastávka"
+                }
+                val adHoc = StationConfig(
+                    id = "adhoc_${group.primaryStop.stopId}",
+                    city = "Vyhledaná zastávka",
+                    stationName = group.displayName,
+                    titsaStopIds = allCodes,
+                    subtitle = subtitle,
+                    isCustom = true
+                )
+                stationRegistry.registerAdHocStation(adHoc)
+                selectedStationId.value = adHoc.id
+                searchQuery.value = ""
+                onlyFavoritesFilter.value = false
+                stationSearchQuery.value = ""
+                stationSearchResults.value = emptyList()
+                onRefreshLive()
+            }
+        }
+    }
+
+    fun onPinSelectedStation() {
+        val station = chromeState.value.selectedStation ?: return
+        if (chromeState.value.isSelectedStationSaved) return
+        val prefsRepo = userPreferencesRepository ?: return
+
+        activeScope.launch {
+            val primaryCode = station.titsaStopIds.firstOrNull() ?: station.id.removePrefix("adhoc_")
+            val saved = prefsRepo.addCustomStation(
+                stopId = primaryCode,
+                stopCode = primaryCode,
+                stopName = station.stationName,
+                extraStopIds = station.titsaStopIds
+            )
+            selectedStationId.value = saved.id
+        }
+    }
+
     fun onSelectStation(stationId: String) {
         val nextStation = stationRegistry.getStationById(stationId) ?: return
-        if (nextStation.id != selectedStationId.value) {
-            selectedStationId.value = nextStation.id
-            searchQuery.value = ""
-            activeScope.launch {
-                userPreferencesRepository?.setSelectedStationId(nextStation.id)
-            }
-            onRefreshLive()
+        selectedStationId.value = nextStation.id
+        searchQuery.value = ""
+        onlyFavoritesFilter.value = false
+        stationSearchQuery.value = ""
+        stationSearchResults.value = emptyList()
+        activeScope.launch {
+            userPreferencesRepository?.setSelectedStationId(nextStation.id)
         }
+        onRefreshLive()
     }
 
     fun onSearchQueryChange(query: String) {
@@ -272,17 +382,18 @@ class DepartureBoardViewModel(
             )
             selectedStationId.value = added.id
             searchQuery.value = ""
+            onlyFavoritesFilter.value = false
             _stopSearchResults.value = emptyList()
             onRefreshLive()
         }
     }
 
     fun onRefreshLive() {
+        val activeStationId = selectedStationId.value ?: return
         if (chromeState.value.isRefreshing) return
         activeScope.launch {
             isRefreshing.value = true
             try {
-                val activeStationId = selectedStationId.value
                 departureRepository.refreshDepartures(activeStationId)
                 currentCanaryTime.value = canaryClock.now()
                 refreshTrigger.value += 1
@@ -308,9 +419,15 @@ class DepartureBoardViewModel(
                     if (departureRepository is AdaptiveDepartureRepository) {
                         departureRepository.enableSimulationPreview(false)
                     }
-                    departureRepository.refreshDepartures(selectedStationId.value)
+                    selectedStationId.value?.let { activeId ->
+                        departureRepository.refreshDepartures(activeId)
+                    }
                     currentCanaryTime.value = canaryClock.now()
                     refreshTrigger.value += 1
+                    val homeQuery = stationSearchQuery.value.trim()
+                    if (homeQuery.isNotEmpty()) {
+                        stationSearchResults.value = computeHomeSearchResults(homeQuery)
+                    }
                 } else {
                     val syncState = controller.syncState.value
                     val errorMessage = if (syncState is GtfsSyncState.Error) {
@@ -335,6 +452,44 @@ class DepartureBoardViewModel(
 
     fun onDismissSyncError() {
         gtfsSyncController?.clearError()
+    }
+
+    private suspend fun computeHomeSearchResults(trimmedQuery: String): List<StationSearchResult> {
+        val normalizedQuery = normalizeText(trimmedQuery)
+        val savedMatches = stationRegistry.getStations()
+            .filter { station ->
+                normalizeText(station.stationName).contains(normalizedQuery) ||
+                    normalizeText(station.city).contains(normalizedQuery) ||
+                    station.titsaStopIds.any { it.contains(trimmedQuery, ignoreCase = true) }
+            }
+            .map { StationSearchResult.SavedStation(it) }
+
+        val dao = gtfsDao
+        if (dao == null || trimmedQuery.length < 2) {
+            return savedMatches
+        }
+
+        val savedIds = savedMatches
+            .flatMap { it.station.titsaStopIds }
+            .toSet()
+
+        val gtfsGroups = withContext(Dispatchers.IO) {
+            val allStops = dao.getAllStops()
+            StopGroupingHelper.searchAndGroupStops(
+                allStops = allStops,
+                query = trimmedQuery,
+                limit = 30
+            )
+        }
+
+        val uniqueGtfsResults = gtfsGroups
+            .filter { group ->
+                group.allStopIds.none { it in savedIds } &&
+                    group.allStopCodes.none { it in savedIds }
+            }
+            .map { StationSearchResult.GtfsGroup(it) }
+
+        return savedMatches + uniqueGtfsResults
     }
 
     private fun mapToUiState(
@@ -393,10 +548,9 @@ class DepartureBoardViewModel(
 
     private fun createInitialChromeState(): BoardChromeState {
         val initialNow: ZonedDateTime = canaryClock.now()
-        val defaultStation = stationRegistry.getDefaultStation()
         return BoardChromeState(
             stations = stationRegistry.getStations(),
-            selectedStation = defaultStation,
+            selectedStation = null,
             currentCanaryTime = initialNow,
             currentCanaryTimeFormatted = initialNow.format(SystemCanaryClock.TIME_SECONDS_FORMATTER),
             currentCanaryDateFormatted = initialNow.format(SystemCanaryClock.DATE_FORMATTER),
@@ -405,6 +559,9 @@ class DepartureBoardViewModel(
             lastLiveUpdatedFormatted = null,
             gtfsSyncState = GtfsSyncState.Idle,
             searchQuery = "",
+            stationSearchQuery = "",
+            stationSearchResults = emptyList(),
+            isSelectedStationSaved = true,
             isRefreshing = false
         )
     }

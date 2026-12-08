@@ -66,6 +66,8 @@ class FavoritesAndSettingsViewModelTest {
 
         val collector = backgroundScope.launch { viewModel.uiState.collect {} }
 
+        viewModel.onSelectStation(DefaultStationRegistry.SANTA_CRUZ_ID)
+
         // Enable "Jen oblíbené" while no lines are favorited -> isFavoritesFilterEmpty = true
         viewModel.onToggleFavoritesOnlyFilter()
         val emptyFavState = viewModel.uiState.value as DepartureBoardUiState.Success

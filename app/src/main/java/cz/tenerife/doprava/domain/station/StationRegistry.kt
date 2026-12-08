@@ -7,11 +7,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Central extensible registry of Tenerife bus stations / interchanges.
@@ -22,9 +25,12 @@ interface StationRegistry {
     fun observeStations(): Flow<List<StationConfig>> = flowOf(getStations())
     fun getDefaultStation(): StationConfig
     fun getStationById(stationId: String): StationConfig?
+    fun registerAdHocStation(station: StationConfig) {}
 }
 
 class DefaultStationRegistry : StationRegistry {
+
+    private val adHocStations = ConcurrentHashMap<String, StationConfig>()
 
     private val stations: List<StationConfig> = listOf(
         StationConfig(
@@ -184,7 +190,11 @@ class DefaultStationRegistry : StationRegistry {
     override fun getDefaultStation(): StationConfig = stations.first()
 
     override fun getStationById(stationId: String): StationConfig? =
-        stations.firstOrNull { it.id == stationId }
+        stations.firstOrNull { it.id == stationId } ?: adHocStations[stationId]
+
+    override fun registerAdHocStation(station: StationConfig) {
+        adHocStations[station.id] = station
+    }
 
     companion object {
         const val SANTA_CRUZ_ID = "santa_cruz_intercambiador"
@@ -205,6 +215,8 @@ class DynamicStationRegistry(
     userPreferencesRepository: UserPreferencesRepository,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 ) : StationRegistry {
+
+    private val adHocStations = MutableStateFlow<Map<String, StationConfig>>(emptyMap())
 
     private val combinedStations: StateFlow<List<StationConfig>> =
         userPreferencesRepository.settingsFlow
@@ -228,5 +240,9 @@ class DynamicStationRegistry(
     override fun getDefaultStation(): StationConfig = builtInRegistry.getDefaultStation()
 
     override fun getStationById(stationId: String): StationConfig? =
-        combinedStations.value.firstOrNull { it.id == stationId }
+        combinedStations.value.firstOrNull { it.id == stationId } ?: adHocStations.value[stationId]
+
+    override fun registerAdHocStation(station: StationConfig) {
+        adHocStations.update { current -> current + (station.id to station) }
+    }
 }

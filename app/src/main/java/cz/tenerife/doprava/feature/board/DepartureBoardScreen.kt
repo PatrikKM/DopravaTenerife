@@ -1,7 +1,9 @@
 package cz.tenerife.doprava.feature.board
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,9 +20,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.DirectionsBus
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -28,8 +37,11 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
@@ -47,6 +59,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -80,7 +95,8 @@ fun DepartureBoardRoute(
     viewModel: DepartureBoardViewModel,
     onDepartureClick: (stationId: String, departureId: String) -> Unit,
     onSettingsClick: () -> Unit,
-    onTitsaLinesClick: () -> Unit = {}
+    onTitsaLinesClick: () -> Unit = {},
+    onExitApp: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val chromeState by viewModel.chromeState.collectAsStateWithLifecycle()
@@ -91,9 +107,10 @@ fun DepartureBoardRoute(
 
     LaunchedEffect(
         lifecycleOwner,
-        chromeState.selectedStation.id,
+        chromeState.selectedStation?.id,
         chromeState.liveRefreshInterval
     ) {
+        if (chromeState.selectedStation == null) return@LaunchedEffect
         val intervalSeconds = chromeState.liveRefreshInterval.seconds
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             if (intervalSeconds == null) {
@@ -127,6 +144,12 @@ fun DepartureBoardRoute(
         chromeState = chromeState,
         snackbarHostState = snackbarHostState,
         onSelectStation = viewModel::onSelectStation,
+        onBackToSearch = viewModel::onBackToSearch,
+        onPinStationClick = viewModel::onPinSelectedStation,
+        onStationSearchQueryChange = viewModel::onStationSearchQueryChange,
+        onClearStationSearch = viewModel::onClearStationSearch,
+        onSubmitStationSearch = viewModel::onSubmitStationSearch,
+        onOpenSearchResult = viewModel::onOpenSearchResult,
         onAddStationClick = { showAddStationDialog = true },
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onClearSearch = viewModel::onClearSearch,
@@ -137,9 +160,11 @@ fun DepartureBoardRoute(
         onDownloadGtfsClick = viewModel::onSyncGtfs,
         onSettingsClick = onSettingsClick,
         onTitsaLinesClick = onTitsaLinesClick,
+        onExitApp = onExitApp,
         onPreviewSimulationClick = viewModel::onEnableSimulationPreview,
         onDepartureClick = { departureId ->
-            onDepartureClick(chromeState.selectedStation.id, departureId)
+            val stationId = chromeState.selectedStation?.id ?: return@DepartureBoardScreen
+            onDepartureClick(stationId, departureId)
         }
     )
 
@@ -166,6 +191,12 @@ fun DepartureBoardScreen(
     chromeState: BoardChromeState,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onSelectStation: (String) -> Unit,
+    onBackToSearch: () -> Unit = {},
+    onPinStationClick: () -> Unit = {},
+    onStationSearchQueryChange: (String) -> Unit = {},
+    onClearStationSearch: () -> Unit = {},
+    onSubmitStationSearch: () -> Unit = {},
+    onOpenSearchResult: (StationSearchResult) -> Unit = {},
     onAddStationClick: () -> Unit = {},
     onSearchQueryChange: (String) -> Unit,
     onClearSearch: () -> Unit,
@@ -176,10 +207,21 @@ fun DepartureBoardScreen(
     onDownloadGtfsClick: () -> Unit,
     onSettingsClick: () -> Unit = {},
     onTitsaLinesClick: () -> Unit = {},
+    onExitApp: () -> Unit = {},
     onPreviewSimulationClick: () -> Unit,
     onDepartureClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    BackHandler(
+        enabled = chromeState.selectedStation != null || chromeState.stationSearchQuery.isNotEmpty()
+    ) {
+        if (chromeState.selectedStation != null) {
+            onBackToSearch()
+        } else {
+            onClearStationSearch()
+        }
+    }
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -200,11 +242,14 @@ fun DepartureBoardScreen(
                 BoardTopBar(
                     chromeState = chromeState,
                     onSelectStation = onSelectStation,
+                    onBackToSearch = onBackToSearch,
+                    onPinStationClick = onPinStationClick,
                     onAddStationClick = onAddStationClick,
                     onRefreshLiveClick = onRefreshLiveClick,
                     onSyncGtfsClick = onDownloadGtfsClick,
                     onSettingsClick = onSettingsClick,
-                    onTitsaLinesClick = onTitsaLinesClick
+                    onTitsaLinesClick = onTitsaLinesClick,
+                    onExitApp = onExitApp
                 )
                 HorizontalDivider(color = BoardDivider)
             }
@@ -215,6 +260,19 @@ fun DepartureBoardScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            if (chromeState.selectedStation == null || uiState is DepartureBoardUiState.NoStationSelected) {
+                StationSearchHomeContent(
+                    chromeState = chromeState,
+                    onQueryChange = onStationSearchQueryChange,
+                    onClearQuery = onClearStationSearch,
+                    onSubmitSearch = onSubmitStationSearch,
+                    onOpenSearchResult = onOpenSearchResult,
+                    onDownloadGtfsClick = onDownloadGtfsClick,
+                    onOpenTitsaLinesClick = onTitsaLinesClick
+                )
+                return@Column
+            }
+
             if (chromeState.dataSourceMode == DataSourceMode.SIMULATION &&
                 chromeState.gtfsLastUpdatedFormatted == null
             ) {
@@ -283,6 +341,8 @@ fun DepartureBoardScreen(
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (uiState) {
+                    is DepartureBoardUiState.NoStationSelected -> Unit
+
                     is DepartureBoardUiState.Loading -> {
                         BoardLoadingView()
                     }
@@ -359,6 +419,316 @@ fun DepartureBoardScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun StationSearchHomeContent(
+    chromeState: BoardChromeState,
+    onQueryChange: (String) -> Unit,
+    onClearQuery: () -> Unit,
+    onSubmitSearch: () -> Unit,
+    onOpenSearchResult: (StationSearchResult) -> Unit,
+    onDownloadGtfsClick: () -> Unit,
+    onOpenTitsaLinesClick: () -> Unit
+) {
+    val focusManager = LocalFocusManager.current
+    val customStations = remember(chromeState.stations) {
+        chromeState.stations.filter { it.isCustom }.map { StationSearchResult.SavedStation(it) }
+    }
+    val builtInStations = remember(chromeState.stations) {
+        chromeState.stations.filterNot { it.isCustom }.map { StationSearchResult.SavedStation(it) }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item(key = "search_header") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Vyhledat stanici nebo zastávku",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = BoardTextPrimary
+                )
+                Text(
+                    text = "Zadejte název zastávky, města nebo kód TITSA. Po výběru či potvrzení se rovnou otevřou odjezdy v obou směrech i trasy linek.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BoardTextSecondary
+                )
+                OutlinedTextField(
+                    value = chromeState.stationSearchQuery,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = BoardTextPrimary),
+                    placeholder = {
+                        Text(
+                            text = "Např. San Andres, Adeje, Icod, 9181…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = BoardTextMuted
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = null,
+                            tint = LedAmber
+                        )
+                    },
+                    trailingIcon = {
+                        if (chromeState.stationSearchQuery.isNotEmpty()) {
+                            IconButton(onClick = onClearQuery) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Clear,
+                                    contentDescription = "Vymazat vyhledávání",
+                                    tint = BoardTextSecondary
+                                )
+                            }
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(
+                        onSearch = {
+                            focusManager.clearFocus()
+                            onSubmitSearch()
+                        }
+                    ),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = BoardSurface,
+                        unfocusedContainerColor = BoardSurface,
+                        focusedBorderColor = LedAmber,
+                        unfocusedBorderColor = BoardBorder,
+                        cursorColor = LedAmber
+                    )
+                )
+            }
+        }
+
+        if (chromeState.gtfsLastUpdatedFormatted == null &&
+            chromeState.dataSourceMode != DataSourceMode.SIMULATION
+        ) {
+            item(key = "missing_gtfs_home") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = BoardSurface,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, LedAmber.copy(alpha = 0.45f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Pro vyhledání všech zastávek na Tenerife stáhněte offline jízdní řády TITSA (GTFS).",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = BoardTextPrimary
+                        )
+                        Button(
+                            onClick = onDownloadGtfsClick,
+                            enabled = !chromeState.isRefreshing,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = LedAmber,
+                                contentColor = BoardBackground
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CloudDownload,
+                                contentDescription = null
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (chromeState.isRefreshing) {
+                                    "Stahuji jízdní řády…"
+                                } else {
+                                    "Stáhnout jízdní řády TITSA"
+                                },
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        val queryTrimmed = chromeState.stationSearchQuery.trim()
+        if (queryTrimmed.isNotEmpty()) {
+            item(key = "search_results_heading") {
+                Text(
+                    text = "Výsledky vyhledávání (${chromeState.stationSearchResults.size})",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = LedAmber
+                )
+            }
+
+            if (chromeState.stationSearchResults.isEmpty()) {
+                item(key = "search_empty") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = BoardSurface,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, BoardBorder)
+                    ) {
+                        Text(
+                            text = "Pro „$queryTrimmed“ nebyla nalezena žádná stanice ani zastávka TITSA.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = BoardTextSecondary,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                }
+            } else {
+                items(
+                    items = chromeState.stationSearchResults,
+                    key = { it.key }
+                ) { result ->
+                    StationSearchResultCard(
+                        result = result,
+                        onClick = { onOpenSearchResult(result) }
+                    )
+                }
+            }
+        } else {
+            item(key = "titsa_lines_shortcut") {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onOpenTitsaLinesClick),
+                    color = BoardSurface,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, BoardBorder)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DirectionsBus,
+                            contentDescription = null,
+                            tint = LedAmber,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "TITSA linky – Diagram ostrova",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = BoardTextPrimary,
+                                softWrap = true,
+                                maxLines = Int.MAX_VALUE
+                            )
+                            Text(
+                                text = "Přehled autobusových tras a přestupních bodů (T)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BoardTextSecondary,
+                                softWrap = true,
+                                maxLines = Int.MAX_VALUE
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = BoardTextSecondary
+                        )
+                    }
+                }
+            }
+
+            if (customStations.isNotEmpty()) {
+                item(key = "saved_custom_heading") {
+                    Text(
+                        text = "Uložené zastávky (${customStations.size})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LedAmber
+                    )
+                }
+                items(
+                    items = customStations,
+                    key = { it.key }
+                ) { item ->
+                    StationSearchResultCard(
+                        result = item,
+                        onClick = { onOpenSearchResult(item) }
+                    )
+                }
+            }
+
+            item(key = "builtin_hubs_heading") {
+                Text(
+                    text = "Hlavní dopravní uzly Tenerife",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = BoardTextSecondary
+                )
+            }
+            items(
+                items = builtInStations,
+                key = { it.key }
+            ) { item ->
+                StationSearchResultCard(
+                    result = item,
+                    onClick = { onOpenSearchResult(item) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StationSearchResultCard(
+    result: StationSearchResult,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        color = BoardSurface,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, BoardBorder)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.LocationOn,
+                contentDescription = null,
+                tint = LedAmber,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = result.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = BoardTextPrimary,
+                    softWrap = true,
+                    maxLines = Int.MAX_VALUE
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = result.subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = BoardTextSecondary,
+                    softWrap = true,
+                    maxLines = Int.MAX_VALUE
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = BoardTextSecondary
+            )
         }
     }
 }

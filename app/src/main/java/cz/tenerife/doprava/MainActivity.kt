@@ -22,7 +22,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             DopravaTenerifeTheme {
-                AppNavHost(appContainer = appContainer)
+                AppNavHost(
+                    appContainer = appContainer,
+                    onExitApp = { finishAndRemoveTask() }
+                )
             }
         }
     }
