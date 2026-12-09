@@ -488,8 +488,8 @@ fun HelpScreen(
                         )
                         Text(
                             text = tr(
-                                "Doprava Tenerife • Verze 1.4.0 • Otevřený projekt bez placených API",
-                                "Tenerife Transit • Version 1.4.0 • Open project with zero paid APIs"
+                                "Doprava Tenerife • Verze 1.5.0 • Otevřený projekt bez placených API",
+                                "Tenerife Transit • Version 1.5.0 • Open project with zero paid APIs"
                             ),
                             style = MaterialTheme.typography.labelMedium,
                             color = BoardTextMuted,
