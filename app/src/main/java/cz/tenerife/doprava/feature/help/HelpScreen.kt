@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.TransferWithinAStation
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -418,12 +419,34 @@ fun HelpScreen(
                 }
             }
 
+            item(key = "route_planner_section") {
+                HelpSectionCard(
+                    icon = Icons.Outlined.TransferWithinAStation,
+                    title = tr("6. Plánovač trasy s přestupy", "6. Route planner with transfers")
+                ) {
+                    HelpBullet(
+                        label = tr("Výchozí a cílová stanice (Odkud -> Kam)", "Origin and destination (From -> To)"),
+                        description = tr(
+                            "Zadejte libovolnou stanici nebo zastávku TITSA odkud a kam jedete. Aplikace vyhledá přímé autobusy i nejvýhodnější spoje s 1–2 přestupy v reálných jízdních řádech GTFS.",
+                            "Enter any TITSA origin and destination stop. The app finds direct buses and optimal 1-2 transfer journeys from real GTFS timetables."
+                        )
+                    )
+                    HelpBullet(
+                        label = tr("Přestupní uzly (T) a pěší přesuny", "Transfer hubs (T) & walking links"),
+                        description = tr(
+                            "Na kartě výsledku vidíte čísla linek, místo přestupu (T), dobu čekání i případnou vzdálenost chůze mezi protisměrnými zastávkami (s navigací přes Google Mapy nebo Mapy.com). Každý úsek lze rovnou otevřít v detailu spoje včetně živých dat nebo v celoobrazovkovém diagramu.",
+                            "Each result clearly shows bus line numbers, transfer stop (T), wait time, and short cross-street walks (with Google Maps or Mapy.com navigation). Open any leg in live trip detail or inspect the full-screen route diagram."
+                        )
+                    )
+                }
+            }
+
             item(key = "favorites_controls_section") {
                 HelpSectionCard(
                     icon = Icons.Outlined.Star,
                     title = tr(
-                        "6. Oblíbené linky, Zpět a Ukončit",
-                        "6. Favorite lines, Back & Exit"
+                        "7. Oblíbené linky, Zpět a Ukončit",
+                        "7. Favorite lines, Back & Exit"
                     )
                 ) {
                     HelpBullet(
@@ -457,8 +480,8 @@ fun HelpScreen(
                 HelpSectionCard(
                     icon = Icons.Outlined.Public,
                     title = tr(
-                        "7. Časové pásmo Atlantic/Canary a jazyk",
-                        "7. Atlantic/Canary timezone & language"
+                        "8. Časové pásmo Atlantic/Canary a jazyk",
+                        "8. Atlantic/Canary timezone & language"
                     )
                 ) {
                     HelpBullet(
@@ -488,8 +511,8 @@ fun HelpScreen(
                         )
                         Text(
                             text = tr(
-                                "Doprava Tenerife • Verze 1.5.0 • Otevřený projekt bez placených API",
-                                "Tenerife Transit • Version 1.5.0 • Open project with zero paid APIs"
+                                "Doprava Tenerife • Verze 1.6.0 • Otevřený projekt bez placených API",
+                                "Tenerife Transit • Version 1.6.0 • Open project with zero paid APIs"
                             ),
                             style = MaterialTheme.typography.labelMedium,
                             color = BoardTextMuted,

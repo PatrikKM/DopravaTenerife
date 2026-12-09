@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.TransferWithinAStation
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -103,6 +104,7 @@ fun DepartureBoardRoute(
     onTitsaLinesClick: () -> Unit = {},
     onNearbyClick: () -> Unit = {},
     onHelpClick: () -> Unit = {},
+    onRoutePlannerClick: (String?) -> Unit = {},
     onExitApp: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -169,6 +171,7 @@ fun DepartureBoardRoute(
         onTitsaLinesClick = onTitsaLinesClick,
         onNearbyClick = onNearbyClick,
         onHelpClick = onHelpClick,
+        onRoutePlannerClick = onRoutePlannerClick,
         onExitApp = onExitApp,
         onPreviewSimulationClick = viewModel::onEnableSimulationPreview,
         onDepartureClick = { departureId ->
@@ -218,6 +221,7 @@ fun DepartureBoardScreen(
     onTitsaLinesClick: () -> Unit = {},
     onNearbyClick: () -> Unit = {},
     onHelpClick: () -> Unit = {},
+    onRoutePlannerClick: (String?) -> Unit = {},
     onExitApp: () -> Unit = {},
     onPreviewSimulationClick: () -> Unit,
     onDepartureClick: (String) -> Unit,
@@ -262,6 +266,7 @@ fun DepartureBoardScreen(
                     onTitsaLinesClick = onTitsaLinesClick,
                     onNearbyClick = onNearbyClick,
                     onHelpClick = onHelpClick,
+                    onRoutePlannerClick = onRoutePlannerClick,
                     onExitApp = onExitApp
                 )
                 HorizontalDivider(color = BoardDivider)
@@ -283,7 +288,8 @@ fun DepartureBoardScreen(
                     onDownloadGtfsClick = onDownloadGtfsClick,
                     onOpenTitsaLinesClick = onTitsaLinesClick,
                     onOpenNearbyClick = onNearbyClick,
-                    onOpenHelpClick = onHelpClick
+                    onOpenHelpClick = onHelpClick,
+                    onOpenRoutePlannerClick = { onRoutePlannerClick(null) }
                 )
                 return@Column
             }
@@ -461,7 +467,8 @@ private fun StationSearchHomeContent(
     onDownloadGtfsClick: () -> Unit,
     onOpenTitsaLinesClick: () -> Unit,
     onOpenNearbyClick: () -> Unit,
-    onOpenHelpClick: () -> Unit
+    onOpenHelpClick: () -> Unit,
+    onOpenRoutePlannerClick: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
     val customStations = remember(chromeState.stations) {
@@ -638,6 +645,59 @@ private fun StationSearchHomeContent(
                 }
             }
         } else {
+            item(key = "route_planner_shortcut") {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onOpenRoutePlannerClick),
+                    color = BoardSurface,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, LedAmber)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.TransferWithinAStation,
+                            contentDescription = null,
+                            tint = LedAmber,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tr(
+                                    "Plánovač trasy (i s přestupy)",
+                                    "Route planner (with transfers)"
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = BoardTextPrimary,
+                                softWrap = true,
+                                maxLines = Int.MAX_VALUE
+                            )
+                            Text(
+                                text = tr(
+                                    "Zadejte Odkud -> Kam · přímé spoje i chytré přestupy (T), diagram a časy",
+                                    "Enter From -> To · direct rides & smart (T) transfers, diagram & times"
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BoardTextSecondary,
+                                softWrap = true,
+                                maxLines = Int.MAX_VALUE
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = LedAmber
+                        )
+                    }
+                }
+            }
             item(key = "nearby_location_shortcut") {
                 Surface(
                     modifier = Modifier

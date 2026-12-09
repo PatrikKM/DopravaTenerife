@@ -90,6 +90,7 @@ object DynamicTextLocalizer {
             "Vlastní zastávka" -> "Custom stop"
             "Vyhledaná zastávka" -> "Searched stop"
             "Nejbližší zastávka" -> "Nearest stop"
+            "Plánovač trasy" -> "Route planner"
             else -> city
         }
     }
@@ -109,6 +110,7 @@ object DynamicTextLocalizer {
             .replace("Přidaná zastávka", "Added stop")
             .replace("Vyhledaná zastávka", "Searched stop")
             .replace("Nejbližší zastávka", "Nearest stop")
+            .replace("Plánovač trasy", "Route planner")
             .replace("Zastávka ", "Stop ")
     }
 

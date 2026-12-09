@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.TransferWithinAStation
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -97,6 +98,7 @@ fun BoardTopBar(
     onTitsaLinesClick: () -> Unit = {},
     onNearbyClick: () -> Unit = {},
     onHelpClick: () -> Unit = {},
+    onRoutePlannerClick: (String?) -> Unit = {},
     onExitApp: () -> Unit = {},
     modifier: Modifier = Modifier,
     extraActions: @Composable RowScope.() -> Unit = {}
@@ -430,6 +432,40 @@ fun BoardTopBar(
                                 onDismissRequest = { actionsMenuExpanded = false },
                                 modifier = Modifier.background(BoardSurfaceElevated)
                             ) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(
+                                                text = tr("Plánovač trasy (s přestupy)", "Route planner (with transfers)"),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = BoardTextPrimary,
+                                                softWrap = true,
+                                                maxLines = Int.MAX_VALUE
+                                            )
+                                            Text(
+                                                text = tr(
+                                                    "Odkud -> Kam, přestupy (T), diagram a časy",
+                                                    "From -> To, (T) transfers, diagram & times"
+                                                ),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = BoardTextSecondary,
+                                                softWrap = true,
+                                                maxLines = Int.MAX_VALUE
+                                            )
+                                        }
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.TransferWithinAStation,
+                                            contentDescription = null,
+                                            tint = LedAmber
+                                        )
+                                    },
+                                    onClick = {
+                                        actionsMenuExpanded = false
+                                        onRoutePlannerClick(activeStation?.id)
+                                    }
+                                )
                                 DropdownMenuItem(
                                     text = {
                                         Column {

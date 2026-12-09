@@ -22,6 +22,8 @@ abstract class GtfsDatabase : RoomDatabase() {
 
     abstract fun gtfsDao(): GtfsDao
 
+    abstract fun routePlannerDao(): RoutePlannerDao
+
     companion object {
         private const val DB_NAME = "titsa_gtfs.db"
 

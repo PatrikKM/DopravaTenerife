@@ -22,6 +22,7 @@ import cz.tenerife.doprava.domain.repository.UserPreferencesRepository
 import cz.tenerife.doprava.domain.station.DefaultStationRegistry
 import cz.tenerife.doprava.domain.station.DynamicStationRegistry
 import cz.tenerife.doprava.domain.station.StationRegistry
+import cz.tenerife.doprava.feature.planner.GtfsRoutePlannerRepository
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -125,4 +126,13 @@ class AppContainer(context: Context) {
 
     val departureRepository: DepartureRepository
         get() = adaptiveDepartureRepository
+
+    val routePlannerRepository: GtfsRoutePlannerRepository by lazy {
+        GtfsRoutePlannerRepository(
+            routePlannerDao = gtfsDatabase.routePlannerDao(),
+            gtfsDao = gtfsDatabase.gtfsDao(),
+            stationRegistry = stationRegistry,
+            canaryClock = canaryClock
+        )
+    }
 }

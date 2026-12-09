@@ -32,6 +32,8 @@ import cz.tenerife.doprava.feature.lines.TitsaLinesRoute
 import cz.tenerife.doprava.feature.lines.TitsaLinesViewModel
 import cz.tenerife.doprava.feature.nearby.NearbyStopsRoute
 import cz.tenerife.doprava.feature.nearby.NearbyStopsViewModel
+import cz.tenerife.doprava.feature.planner.RoutePlannerRoute
+import cz.tenerife.doprava.feature.planner.RoutePlannerViewModel
 import cz.tenerife.doprava.feature.settings.SettingsRoute
 import cz.tenerife.doprava.feature.settings.SettingsViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -131,6 +133,13 @@ fun AppNavHost(
                 },
                 onHelpClick = {
                     navController.navigate(HelpDestination) {
+                        launchSingleTop = true
+                    }
+                },
+                onRoutePlannerClick = { originStationId ->
+                    navController.navigate(
+                        RoutePlannerDestination(initialOriginStationId = originStationId)
+                    ) {
                         launchSingleTop = true
                     }
                 },
@@ -236,6 +245,80 @@ fun AppNavHost(
                 }
             )
         }
+
+        composable<RoutePlannerDestination> { backStackEntry ->
+            val route = backStackEntry.toRoute<RoutePlannerDestination>()
+            val plannerViewModel: RoutePlannerViewModel = viewModel(
+                key = "planner_${route.initialOriginStationId ?: "default"}",
+                factory = RoutePlannerViewModel.factory(
+                    routePlannerRepository = appContainer.routePlannerRepository,
+                    gtfsDao = appContainer.gtfsDatabase.gtfsDao(),
+                    gtfsSyncController = appContainer.gtfsSyncController,
+                    userPreferencesRepository = appContainer.userPreferencesRepository,
+                    canaryClock = appContainer.canaryClock,
+                    initialOriginStationId = route.initialOriginStationId
+                )
+            )
+            RoutePlannerRoute(
+                viewModel = plannerViewModel,
+                onBackClick = { navController.popBackStack() },
+                onOpenTripDetail = { leg ->
+                    val targetStationId = resolveOrRegisterPlannerStation(
+                        appContainer = appContainer,
+                        stopId = leg.boardingStopId,
+                        stopCode = leg.boardingStopCode,
+                        stopName = leg.boardingStopName
+                    )
+                    navController.navigate(
+                        DepartureDetailDestination(
+                            stationId = targetStationId,
+                            departureId = leg.departureId
+                        )
+                    ) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenStopBoard = { stopId, stopCode, stopName ->
+                    val targetStationId = resolveOrRegisterPlannerStation(
+                        appContainer = appContainer,
+                        stopId = stopId,
+                        stopCode = stopCode,
+                        stopName = stopName
+                    )
+                    runCatching {
+                        navController.getBackStackEntry<DepartureBoardDestination>()
+                    }.getOrNull()?.savedStateHandle?.set("open_station_id", targetStationId)
+                    navController.popBackStack<DepartureBoardDestination>(inclusive = false)
+                }
+            )
+        }
     }
     }
+}
+
+private fun resolveOrRegisterPlannerStation(
+    appContainer: AppContainer,
+    stopId: String,
+    stopCode: String,
+    stopName: String
+): String {
+    val existing = appContainer.stationRegistry.getStations().firstOrNull { station ->
+        station.id == stopId ||
+            stopId in station.titsaStopIds ||
+            stopCode in station.titsaStopIds
+    }
+    if (existing != null) return existing.id
+
+    val stationId = "planner_$stopId"
+    appContainer.stationRegistry.registerAdHocStation(
+        StationConfig(
+            id = stationId,
+            city = "Plánovač trasy",
+            stationName = stopName,
+            titsaStopIds = listOf(stopId, stopCode).distinct(),
+            subtitle = "TITSA $stopCode · Plánovač trasy",
+            isCustom = true
+        )
+    )
+    return stationId
 }

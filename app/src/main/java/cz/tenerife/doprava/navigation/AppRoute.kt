@@ -25,3 +25,8 @@ data object NearbyStopsDestination
 
 @Serializable
 data object HelpDestination
+
+@Serializable
+data class RoutePlannerDestination(
+    val initialOriginStationId: String? = null
+)
