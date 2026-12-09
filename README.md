@@ -23,3 +23,6 @@ keyPassword=...
 ```
 
 Alternativně lze předat proměnné prostředí `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` a `KEY_PASSWORD`.
+
+## Licence
+Tento projekt je šířen pod licencí [MIT](LICENSE).
