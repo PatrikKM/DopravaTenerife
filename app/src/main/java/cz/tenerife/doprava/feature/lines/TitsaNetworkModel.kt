@@ -50,7 +50,7 @@ data class BusRouteSummary(
 
 /**
  * Individual stop along a selected bus route diagram, distinguishing transfer hubs (`T`)
- * from intermediate stops.
+ * from intermediate stops and optionally carrying WGS-84 coordinates from GTFS `stops.txt`.
  */
 data class RouteDiagramStop(
     val stopId: String,
@@ -58,7 +58,9 @@ data class RouteDiagramStop(
     val name: String,
     val isTransferHub: Boolean,
     val platformCode: String?,
-    val sequence: Int
+    val sequence: Int,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )
 
 /**
@@ -68,6 +70,7 @@ data class RouteDiagramStop(
 object TitsaBusLineFilter {
 
     private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
+    private val WHITESPACE_REGEX = Regex("\\s+")
     private val TRAM_KEYWORDS = listOf("TRANVIA", "TRAM", "METRO", "METROTENERIFE")
     private val TRAM_CODES = setOf("T1", "T2", "L1", "L2")
     private val LEADING_NUMBER_REGEX = Regex("""^(\d+)""")
@@ -95,6 +98,15 @@ object TitsaBusLineFilter {
             normalized.contains("AEROPUERTO")
     }
 
+    fun matchesAllQueryTokens(target: String, query: String): Boolean {
+        val normalizedTarget = normalizeText(target)
+        val normalizedQuery = normalizeText(query)
+        if (normalizedQuery.isEmpty()) return true
+        if (normalizedTarget.contains(normalizedQuery)) return true
+        val tokens = normalizedQuery.split(' ').filter { it.isNotEmpty() }
+        return tokens.isNotEmpty() && tokens.all { token -> normalizedTarget.contains(token) }
+    }
+
     fun naturalRouteSortKey(shortName: String): Pair<Int, String> {
         val trimmed = shortName.trim()
         val num = LEADING_NUMBER_REGEX.find(trimmed)?.groupValues?.get(1)?.toIntOrNull()
@@ -109,7 +121,8 @@ object TitsaBusLineFilter {
 
     fun normalizeText(input: String): String {
         val decomposed = Normalizer.normalize(input.trim(), Normalizer.Form.NFD)
-        return DIACRITICS_REGEX.replace(decomposed, "").uppercase()
+        val stripped = DIACRITICS_REGEX.replace(decomposed, "")
+        return WHITESPACE_REGEX.replace(stripped.uppercase(), " ").trim()
     }
 }
 
@@ -136,8 +149,46 @@ object TitsaIslandNetworkData {
         0.24f to 0.43f,
         0.38f to 0.37f,
         0.52f to 0.29f,
-        0.65f to 0.22f,
-        0.78f to 0.17f
+        0.63f to 0.21f,
+        0.71f to 0.11f,
+        0.81f to 0.14f
+    )
+
+    /**
+     * Approximate WGS-84 `(latitude, longitude)` coastline outline of Tenerife used as background
+     * context when rendering full-screen real-GPS bus line maps.
+     */
+    val tenerifeGeoCoastline: List<Pair<Double, Double>> = listOf(
+        28.575 to -16.120,
+        28.545 to -16.140,
+        28.495 to -16.190,
+        28.460 to -16.248,
+        28.420 to -16.290,
+        28.353 to -16.365,
+        28.285 to -16.385,
+        28.210 to -16.410,
+        28.140 to -16.445,
+        28.070 to -16.495,
+        28.032 to -16.540,
+        28.012 to -16.615,
+        28.005 to -16.670,
+        28.050 to -16.725,
+        28.090 to -16.745,
+        28.165 to -16.785,
+        28.245 to -16.845,
+        28.315 to -16.890,
+        28.342 to -16.922,
+        28.374 to -16.860,
+        28.376 to -16.765,
+        28.385 to -16.680,
+        28.400 to -16.615,
+        28.419 to -16.550,
+        28.445 to -16.480,
+        28.485 to -16.415,
+        28.535 to -16.370,
+        28.576 to -16.322,
+        28.570 to -16.265,
+        28.565 to -16.210
     )
 
     val corridors: List<BusCorridor> = listOf(
@@ -146,6 +197,18 @@ object TitsaIslandNetworkData {
             name = "Metropolitní (autobusy)",
             colorHex = 0xFF22C55E,
             summaryLines = listOf("014", "015", "020", "026")
+        ),
+        BusCorridor(
+            id = "northeast_coast",
+            name = "Bajamar · Punta del Hidalgo",
+            colorHex = 0xFF06B6D4,
+            summaryLines = listOf("050", "051", "057", "105")
+        ),
+        BusCorridor(
+            id = "anaga",
+            name = "Anaga · Severovýchod",
+            colorHex = 0xFFF87171,
+            summaryLines = listOf("076", "077", "910", "945", "946", "947")
         ),
         BusCorridor(
             id = "north",
@@ -172,12 +235,6 @@ object TitsaIslandNetworkData {
             summaryLines = listOf("342", "348")
         ),
         BusCorridor(
-            id = "anaga",
-            name = "Anaga · Severovýchod",
-            colorHex = 0xFFF87171,
-            summaryLines = listOf("076", "077", "910", "945", "946", "947")
-        ),
-        BusCorridor(
             id = "medano",
             name = "Jižní pobřeží",
             colorHex = 0xFFA3E635,
@@ -195,7 +252,7 @@ object TitsaIslandNetworkData {
             y = 0.30f,
             isTransferHub = true,
             region = "Metropolitní oblast",
-            lines = listOf("014", "015", "020", "102", "103", "110", "111", "120", "910", "946")
+            lines = listOf("014", "015", "020", "102", "103", "105", "110", "111", "120", "910", "946")
         ),
         NetworkNode(
             id = "la_cuesta",
@@ -215,27 +272,91 @@ object TitsaIslandNetworkData {
             y = 0.25f,
             isTransferHub = true,
             region = "Metropolitní oblast",
-            lines = listOf("014", "015", "020", "076", "077", "102", "103", "108", "253")
+            lines = listOf("014", "015", "020", "050", "051", "076", "077", "102", "103", "105", "108", "253")
         ),
         NetworkNode(
             id = "tfn",
             name = "Aeropuerto Tenerife Norte (TFN)",
             shortLabel = "Letiště TFN",
             x = 0.64f,
-            y = 0.24f,
+            y = 0.25f,
             isTransferHub = true,
             region = "Metropolitní oblast",
             lines = listOf("020", "030", "102", "108", "343")
         ),
+
+        // Northeast Coast: Tegueste -> Tejina -> Bajamar -> Punta del Hidalgo
+        NetworkNode(
+            id = "tegueste",
+            name = "Tegueste",
+            shortLabel = "Tegueste",
+            x = 0.70f,
+            y = 0.21f,
+            isTransferHub = false,
+            region = "Tegueste · Severovýchod",
+            lines = listOf("050", "051", "052", "105")
+        ),
+        NetworkNode(
+            id = "tejina",
+            name = "Tejina (T)",
+            shortLabel = "Tejina",
+            x = 0.66f,
+            y = 0.19f,
+            isTransferHub = true,
+            region = "Pobřeží La Laguna",
+            lines = listOf("050", "051", "057", "105", "224")
+        ),
+        NetworkNode(
+            id = "valle_guerra",
+            name = "Valle de Guerra",
+            shortLabel = "Valle Guerra",
+            x = 0.62f,
+            y = 0.20f,
+            isTransferHub = false,
+            region = "Pobřeží La Laguna",
+            lines = listOf("051", "057", "224")
+        ),
+        NetworkNode(
+            id = "bajamar",
+            name = "Bajamar",
+            shortLabel = "Bajamar",
+            x = 0.67f,
+            y = 0.15f,
+            isTransferHub = false,
+            region = "Pobřeží La Laguna",
+            lines = listOf("050", "105", "224")
+        ),
+        NetworkNode(
+            id = "punta_hidalgo",
+            name = "Punta del Hidalgo",
+            shortLabel = "Punta Hidalgo",
+            x = 0.72f,
+            y = 0.13f,
+            isTransferHub = false,
+            region = "Pobřeží La Laguna",
+            lines = listOf("050", "105", "224")
+        ),
+
+        // Anaga
         NetworkNode(
             id = "san_andres",
             name = "San Andrés",
             shortLabel = "San Andrés",
             x = 0.85f,
-            y = 0.25f,
+            y = 0.26f,
             isTransferHub = false,
             region = "Anaga · Severovýchod",
             lines = listOf("910", "945", "946", "947")
+        ),
+        NetworkNode(
+            id = "teresitas",
+            name = "Playa de Las Teresitas",
+            shortLabel = "Las Teresitas",
+            x = 0.89f,
+            y = 0.25f,
+            isTransferHub = false,
+            region = "Anaga · Severovýchod",
+            lines = listOf("910")
         ),
         NetworkNode(
             id = "cruz_del_carmen",
@@ -251,8 +372,18 @@ object TitsaIslandNetworkData {
             id = "taganana",
             name = "Taganana",
             shortLabel = "Taganana",
-            x = 0.84f,
+            x = 0.83f,
             y = 0.17f,
+            isTransferHub = false,
+            region = "Anaga · Severovýchod",
+            lines = listOf("946")
+        ),
+        NetworkNode(
+            id = "almaciga",
+            name = "Almáciga",
+            shortLabel = "Almáciga",
+            x = 0.88f,
+            y = 0.15f,
             isTransferHub = false,
             region = "Anaga · Severovýchod",
             lines = listOf("946")
@@ -271,8 +402,8 @@ object TitsaIslandNetworkData {
             id = "chamorga",
             name = "Chamorga",
             shortLabel = "Chamorga",
-            x = 0.93f,
-            y = 0.16f,
+            x = 0.94f,
+            y = 0.17f,
             isTransferHub = false,
             region = "Anaga · Severovýchod",
             lines = listOf("947")
@@ -287,15 +418,25 @@ object TitsaIslandNetworkData {
             y = 0.27f,
             isTransferHub = true,
             region = "Sever · TF-5",
-            lines = listOf("012", "023", "051", "102", "108")
+            lines = listOf("012", "023", "051", "057", "102", "108")
         ),
         NetworkNode(
             id = "el_sauzal",
             name = "El Sauzal (T)",
             shortLabel = "El Sauzal",
-            x = 0.52f,
-            y = 0.31f,
+            x = 0.53f,
+            y = 0.30f,
             isTransferHub = true,
+            region = "Sever · TF-5",
+            lines = listOf("101", "102", "108")
+        ),
+        NetworkNode(
+            id = "santa_ursula",
+            name = "Santa Úrsula",
+            shortLabel = "Sta. Úrsula",
+            x = 0.49f,
+            y = 0.33f,
+            isTransferHub = false,
             region = "Sever · TF-5",
             lines = listOf("101", "102", "108")
         ),
@@ -330,6 +471,16 @@ object TitsaIslandNetworkData {
             lines = listOf("108", "325", "352", "354", "363")
         ),
         NetworkNode(
+            id = "san_juan_rambla",
+            name = "San Juan de la Rambla",
+            shortLabel = "S. Juan Rambla",
+            x = 0.31f,
+            y = 0.39f,
+            isTransferHub = false,
+            region = "Sever · TF-5",
+            lines = listOf("108", "325", "363")
+        ),
+        NetworkNode(
             id = "icod",
             name = "Estación Icod de los Vinos (T)",
             shortLabel = "Icod",
@@ -350,10 +501,20 @@ object TitsaIslandNetworkData {
             lines = listOf("363")
         ),
         NetworkNode(
+            id = "los_silos",
+            name = "Los Silos",
+            shortLabel = "Los Silos",
+            x = 0.15f,
+            y = 0.46f,
+            isTransferHub = false,
+            region = "Severozápad",
+            lines = listOf("363")
+        ),
+        NetworkNode(
             id = "buenavista",
             name = "Buenavista del Norte (T)",
             shortLabel = "Buenavista",
-            x = 0.11f,
+            x = 0.10f,
             y = 0.48f,
             isTransferHub = true,
             region = "Teno · Severozápad",
@@ -427,8 +588,18 @@ object TitsaIslandNetworkData {
             id = "los_gigantes",
             name = "Acantilados de Los Gigantes",
             shortLabel = "Los Gigantes",
-            x = 0.13f,
+            x = 0.12f,
             y = 0.65f,
+            isTransferHub = false,
+            region = "Západní pobřeží",
+            lines = listOf("325", "473", "477")
+        ),
+        NetworkNode(
+            id = "puerto_santiago",
+            name = "Puerto de Santiago",
+            shortLabel = "P. Santiago",
+            x = 0.15f,
+            y = 0.69f,
             isTransferHub = false,
             region = "Západní pobřeží",
             lines = listOf("325", "473", "477")
@@ -444,11 +615,21 @@ object TitsaIslandNetworkData {
             lines = listOf("325", "460", "462", "473", "477")
         ),
         NetworkNode(
+            id = "guia_isora",
+            name = "Guía de Isora (T)",
+            shortLabel = "Guía Isora",
+            x = 0.23f,
+            y = 0.72f,
+            isTransferHub = true,
+            region = "Jihozápad",
+            lines = listOf("460", "462", "473", "477")
+        ),
+        NetworkNode(
             id = "alcala",
             name = "Alcalá",
             shortLabel = "Alcalá",
-            x = 0.18f,
-            y = 0.73f,
+            x = 0.17f,
+            y = 0.74f,
             isTransferHub = false,
             region = "Západní pobřeží",
             lines = listOf("473", "477")
@@ -457,11 +638,21 @@ object TitsaIslandNetworkData {
             id = "playa_san_juan",
             name = "Playa de San Juan",
             shortLabel = "P. San Juan",
-            x = 0.21f,
+            x = 0.20f,
             y = 0.79f,
             isTransferHub = false,
             region = "Západní pobřeží",
             lines = listOf("473", "477")
+        ),
+        NetworkNode(
+            id = "adeje_casco",
+            name = "Adeje (T)",
+            shortLabel = "Adeje",
+            x = 0.26f,
+            y = 0.78f,
+            isTransferHub = true,
+            region = "Jih · Adeje",
+            lines = listOf("447", "460", "471", "473")
         ),
 
         // South & East TF-1 corridor
@@ -506,6 +697,16 @@ object TitsaIslandNetworkData {
             lines = listOf("034", "035", "111")
         ),
         NetworkNode(
+            id = "granadilla",
+            name = "Granadilla de Abona (T)",
+            shortLabel = "Granadilla",
+            x = 0.49f,
+            y = 0.75f,
+            isTransferHub = true,
+            region = "Jih · Vnitrozemí",
+            lines = listOf("408", "409", "411", "416", "430", "474")
+        ),
+        NetworkNode(
             id = "san_isidro",
             name = "San Isidro (T)",
             shortLabel = "San Isidro",
@@ -519,18 +720,28 @@ object TitsaIslandNetworkData {
             id = "el_medano",
             name = "El Médano",
             shortLabel = "El Médano",
-            x = 0.54f,
-            y = 0.88f,
+            x = 0.55f,
+            y = 0.87f,
             isTransferHub = false,
             region = "Jižní pobřeží",
             lines = listOf("408", "410", "411", "470")
+        ),
+        NetworkNode(
+            id = "los_abrigos",
+            name = "Los Abrigos",
+            shortLabel = "Los Abrigos",
+            x = 0.49f,
+            y = 0.90f,
+            isTransferHub = false,
+            region = "Jižní pobřeží",
+            lines = listOf("415", "470")
         ),
         NetworkNode(
             id = "tfs",
             name = "Aeropuerto Tenerife Sur (TFS)",
             shortLabel = "Letiště TFS",
             x = 0.46f,
-            y = 0.85f,
+            y = 0.84f,
             isTransferHub = true,
             region = "Jih · Letiště",
             lines = listOf("040", "111", "343", "415", "711")
@@ -549,17 +760,27 @@ object TitsaIslandNetworkData {
             id = "los_cristianos",
             name = "Los Cristianos (T)",
             shortLabel = "Los Cristianos",
-            x = 0.31f,
+            x = 0.32f,
             y = 0.88f,
             isTransferHub = true,
             region = "Jih · Turistické centrum",
             lines = listOf("040", "110", "111", "342", "418", "467", "470", "711")
         ),
         NetworkNode(
+            id = "playa_americas",
+            name = "Playa de Las Américas",
+            shortLabel = "Las Américas",
+            x = 0.27f,
+            y = 0.86f,
+            isTransferHub = false,
+            region = "Jih · Pobřeží",
+            lines = listOf("418", "467", "471", "473")
+        ),
+        NetworkNode(
             id = "costa_adeje",
             name = "Estación Costa Adeje",
             shortLabel = "Costa Adeje",
-            x = 0.25f,
+            x = 0.24f,
             y = 0.83f,
             isTransferHub = true,
             region = "Jih · Přestupní terminál",
@@ -573,9 +794,20 @@ object TitsaIslandNetworkData {
         NetworkEdge("la_cuesta", "la_laguna", "metro"),
         NetworkEdge("la_laguna", "tfn", "metro"),
 
+        // Northeast Coast (Bajamar & Punta del Hidalgo)
+        NetworkEdge("santa_cruz", "la_laguna", "northeast_coast"),
+        NetworkEdge("la_laguna", "tegueste", "northeast_coast"),
+        NetworkEdge("tegueste", "tejina", "northeast_coast"),
+        NetworkEdge("tacoronte", "valle_guerra", "northeast_coast"),
+        NetworkEdge("valle_guerra", "tejina", "northeast_coast"),
+        NetworkEdge("tejina", "bajamar", "northeast_coast"),
+        NetworkEdge("bajamar", "punta_hidalgo", "northeast_coast"),
+
         // Anaga northeast
         NetworkEdge("santa_cruz", "san_andres", "anaga"),
+        NetworkEdge("san_andres", "teresitas", "anaga"),
         NetworkEdge("san_andres", "taganana", "anaga"),
+        NetworkEdge("taganana", "almaciga", "anaga"),
         NetworkEdge("san_andres", "igueste", "anaga"),
         NetworkEdge("igueste", "chamorga", "anaga"),
         NetworkEdge("la_laguna", "cruz_del_carmen", "anaga"),
@@ -586,14 +818,17 @@ object TitsaIslandNetworkData {
         NetworkEdge("la_laguna", "tfn", "north"),
         NetworkEdge("tfn", "tacoronte", "north"),
         NetworkEdge("tacoronte", "el_sauzal", "north"),
-        NetworkEdge("el_sauzal", "la_orotava", "north"),
+        NetworkEdge("el_sauzal", "santa_ursula", "north"),
+        NetworkEdge("santa_ursula", "la_orotava", "north"),
         NetworkEdge("el_sauzal", "puerto_cruz", "north"),
         NetworkEdge("la_orotava", "puerto_cruz", "north"),
         NetworkEdge("puerto_cruz", "los_realejos", "north"),
         NetworkEdge("la_orotava", "los_realejos", "north"),
-        NetworkEdge("los_realejos", "icod", "north"),
+        NetworkEdge("los_realejos", "san_juan_rambla", "north"),
+        NetworkEdge("san_juan_rambla", "icod", "north"),
         NetworkEdge("icod", "garachico", "north"),
-        NetworkEdge("garachico", "buenavista", "north"),
+        NetworkEdge("garachico", "los_silos", "north"),
+        NetworkEdge("los_silos", "buenavista", "north"),
 
         // Teide
         NetworkEdge("puerto_cruz", "la_orotava", "teide"),
@@ -601,6 +836,7 @@ object TitsaIslandNetworkData {
         NetworkEdge("el_portillo", "teleferico_teide", "teide"),
         NetworkEdge("teleferico_teide", "parador_canadas", "teide"),
         NetworkEdge("parador_canadas", "vilaflor", "teide"),
+        NetworkEdge("vilaflor", "granadilla", "teide"),
         NetworkEdge("vilaflor", "los_cristianos", "teide"),
         NetworkEdge("los_cristianos", "costa_adeje", "teide"),
 
@@ -610,8 +846,11 @@ object TitsaIslandNetworkData {
         NetworkEdge("masca", "santiago_teide", "west"),
         NetworkEdge("santiago_teide", "tamaimo", "west"),
         NetworkEdge("tamaimo", "los_gigantes", "west"),
-        NetworkEdge("los_gigantes", "alcala", "west"),
-        NetworkEdge("tamaimo", "alcala", "west"),
+        NetworkEdge("los_gigantes", "puerto_santiago", "west"),
+        NetworkEdge("puerto_santiago", "alcala", "west"),
+        NetworkEdge("tamaimo", "guia_isora", "west"),
+        NetworkEdge("guia_isora", "adeje_casco", "west"),
+        NetworkEdge("adeje_casco", "costa_adeje", "west"),
         NetworkEdge("alcala", "playa_san_juan", "west"),
         NetworkEdge("playa_san_juan", "costa_adeje", "west"),
 
@@ -623,12 +862,15 @@ object TitsaIslandNetworkData {
         NetworkEdge("arico", "san_isidro", "south"),
         NetworkEdge("san_isidro", "tfs", "south"),
         NetworkEdge("tfs", "los_cristianos", "south"),
-        NetworkEdge("los_cristianos", "costa_adeje", "south"),
+        NetworkEdge("los_cristianos", "playa_americas", "south"),
+        NetworkEdge("playa_americas", "costa_adeje", "south"),
 
-        // Southern coast / Medano branch
+        // Southern coast / Medano & Granadilla branch
+        NetworkEdge("granadilla", "san_isidro", "medano"),
         NetworkEdge("san_isidro", "el_medano", "medano"),
+        NetworkEdge("el_medano", "los_abrigos", "medano"),
+        NetworkEdge("los_abrigos", "las_galletas", "medano"),
         NetworkEdge("el_medano", "tfs", "medano"),
-        NetworkEdge("el_medano", "las_galletas", "medano"),
         NetworkEdge("las_galletas", "los_cristianos", "medano")
     )
 
@@ -637,8 +879,10 @@ object TitsaIslandNetworkData {
         BusRouteSummary("015", "015", "Santa Cruz - La Laguna (Express)", 0xFF22C55E, false),
         BusRouteSummary("020", "020", "Santa Cruz - La Laguna - Aeropuerto Norte", 0xFF22C55E, false),
         BusRouteSummary("040", "040", "Aeropuerto Sur - Los Cristianos - Costa Adeje", 0xFFF59E0B, false),
+        BusRouteSummary("050", "050", "La Laguna - Tegueste - Tejina - Bajamar - Punta del Hidalgo", 0xFF06B6D4, false),
         BusRouteSummary("102", "102", "Santa Cruz - Aeropuerto Norte - Puerto de la Cruz", 0xFF38BDF8, false),
         BusRouteSummary("103", "103", "Santa Cruz - Puerto de la Cruz (Express)", 0xFF38BDF8, false),
+        BusRouteSummary("105", "105", "Santa Cruz - La Laguna - Tejina - Punta del Hidalgo", 0xFF06B6D4, false),
         BusRouteSummary("108", "108", "Santa Cruz - La Orotava - Icod de los Vinos", 0xFF38BDF8, false),
         BusRouteSummary("110", "110", "Santa Cruz - Costa Adeje (Directo)", 0xFFF59E0B, false),
         BusRouteSummary("111", "111", "Santa Cruz - Aeropuerto Sur - Costa Adeje", 0xFFF59E0B, false),

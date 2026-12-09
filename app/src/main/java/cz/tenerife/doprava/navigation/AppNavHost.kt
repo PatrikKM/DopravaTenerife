@@ -13,6 +13,7 @@ import cz.tenerife.doprava.feature.board.DepartureBoardRoute
 import cz.tenerife.doprava.feature.board.DepartureBoardViewModel
 import cz.tenerife.doprava.feature.detail.DepartureDetailRoute
 import cz.tenerife.doprava.feature.detail.DepartureDetailViewModel
+import cz.tenerife.doprava.feature.help.HelpScreen
 import cz.tenerife.doprava.feature.lines.TitsaLinesRoute
 import cz.tenerife.doprava.feature.lines.TitsaLinesViewModel
 import cz.tenerife.doprava.feature.settings.SettingsRoute
@@ -63,6 +64,11 @@ fun AppNavHost(
                         launchSingleTop = true
                     }
                 },
+                onHelpClick = {
+                    navController.navigate(HelpDestination) {
+                        launchSingleTop = true
+                    }
+                },
                 onExitApp = onExitApp
             )
         }
@@ -110,6 +116,12 @@ fun AppNavHost(
             )
             TitsaLinesRoute(
                 viewModel = linesViewModel,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable<HelpDestination> {
+            HelpScreen(
                 onBackClick = { navController.popBackStack() }
             )
         }

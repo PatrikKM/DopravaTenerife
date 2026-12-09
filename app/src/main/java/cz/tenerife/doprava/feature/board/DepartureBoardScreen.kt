@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Clear
@@ -96,6 +97,7 @@ fun DepartureBoardRoute(
     onDepartureClick: (stationId: String, departureId: String) -> Unit,
     onSettingsClick: () -> Unit,
     onTitsaLinesClick: () -> Unit = {},
+    onHelpClick: () -> Unit = {},
     onExitApp: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -160,6 +162,7 @@ fun DepartureBoardRoute(
         onDownloadGtfsClick = viewModel::onSyncGtfs,
         onSettingsClick = onSettingsClick,
         onTitsaLinesClick = onTitsaLinesClick,
+        onHelpClick = onHelpClick,
         onExitApp = onExitApp,
         onPreviewSimulationClick = viewModel::onEnableSimulationPreview,
         onDepartureClick = { departureId ->
@@ -207,6 +210,7 @@ fun DepartureBoardScreen(
     onDownloadGtfsClick: () -> Unit,
     onSettingsClick: () -> Unit = {},
     onTitsaLinesClick: () -> Unit = {},
+    onHelpClick: () -> Unit = {},
     onExitApp: () -> Unit = {},
     onPreviewSimulationClick: () -> Unit,
     onDepartureClick: (String) -> Unit,
@@ -249,6 +253,7 @@ fun DepartureBoardScreen(
                     onSyncGtfsClick = onDownloadGtfsClick,
                     onSettingsClick = onSettingsClick,
                     onTitsaLinesClick = onTitsaLinesClick,
+                    onHelpClick = onHelpClick,
                     onExitApp = onExitApp
                 )
                 HorizontalDivider(color = BoardDivider)
@@ -268,7 +273,8 @@ fun DepartureBoardScreen(
                     onSubmitSearch = onSubmitStationSearch,
                     onOpenSearchResult = onOpenSearchResult,
                     onDownloadGtfsClick = onDownloadGtfsClick,
-                    onOpenTitsaLinesClick = onTitsaLinesClick
+                    onOpenTitsaLinesClick = onTitsaLinesClick,
+                    onOpenHelpClick = onHelpClick
                 )
                 return@Column
             }
@@ -431,7 +437,8 @@ private fun StationSearchHomeContent(
     onSubmitSearch: () -> Unit,
     onOpenSearchResult: (StationSearchResult) -> Unit,
     onDownloadGtfsClick: () -> Unit,
-    onOpenTitsaLinesClick: () -> Unit
+    onOpenTitsaLinesClick: () -> Unit,
+    onOpenHelpClick: () -> Unit
 ) {
     val focusManager = LocalFocusManager.current
     val customStations = remember(chromeState.stations) {
@@ -626,6 +633,53 @@ private fun StationSearchHomeContent(
                             )
                             Text(
                                 text = "Přehled autobusových tras a přestupních bodů (T)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BoardTextSecondary,
+                                softWrap = true,
+                                maxLines = Int.MAX_VALUE
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = BoardTextSecondary
+                        )
+                    }
+                }
+            }
+            item(key = "help_shortcut") {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onOpenHelpClick),
+                    color = BoardSurface,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, BoardBorder)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                            contentDescription = null,
+                            tint = LedAmber,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Nápověda",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = BoardTextPrimary,
+                                softWrap = true,
+                                maxLines = Int.MAX_VALUE
+                            )
+                            Text(
+                                text = "Jak hledat spoje, živá data, zpoždění a mapy (T)",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = BoardTextSecondary,
                                 softWrap = true,

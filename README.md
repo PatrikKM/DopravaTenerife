@@ -3,11 +3,12 @@
 Nativní Android aplikace pro sledování odjezdů autobusů **TITSA** na ostrově Tenerife bez závislosti na placených API klíčích.
 
 ## Hlavní funkce
+- **Chytré vyhledávání a obousměrné zastávky:** Výchozí obrazovka vyhledávání s tlačítkem **← Zpět** i **Ukončit**, vyhledáváním bez diakritiky a bez ohledu na vložená slova (např. *„Punta hidalgo“* -> *„PUNTA DEL HIDALGO“*) a automatickým seskupením protisměrných zastávek (`Oba směry`) i nástupišť (`Zast.` / `Dársena`).
 - **Odjezdová tabule (Offline GTFS + Živě):** Lokální Room databáze stažená z oficiálního GTFS balíku TITSA kombinovaná s živými odpočty z veřejného webu TITSA a automatickým výpočtem zpoždění.
 - **Detail spoje:** Kompletní trasa zastávek s časovou osou (včetně nočních spojů nad `24:00:00`), celková doba jízdy, nástupiště (Dársena) a následujících 5 odjezdů téže linky ve stejném směru.
-- **Hlavní uzly ostrova i vlastní zastávky:** Santa Cruz de Tenerife (`9181`), Puerto de la Cruz (`5090`), La Laguna (`2625`), Costa Adeje (`7164`), Los Cristianos, Letiště TFS (`7571`) a TFN + vyhledání libovolné zastávky z GTFS s automatickým párováním obou směrů.
-- **TITSA linky (pouze autobusy):** Interaktivní ostrovní diagram autobusových koridorů se zvýrazněnými přestupními uzly `(T)` (bez tramvají) a přehled tras jednotlivých linek.
-- **Oblíbené linky & Nastavení:** Rychlý filtr oblíbených linek, volba intervalu obnovování živých dat i týdenní aktualizace GTFS na pozadí přes Wi-Fi (WorkManager).
+- **Hlavní uzly ostrova i vlastní zastávky:** Santa Cruz de Tenerife (`9181`), Puerto de la Cruz (`5090`), La Laguna (`2625`), Costa Adeje (`7164`), Los Cristianos, Letiště TFS (`7571`) a TFN, Bajamar / Punta del Hidalgo / San Andrés + vyhledání libovolné zastávky z GTFS.
+- **TITSA linky (pouze autobusy, celá obrazovka):** Interaktivní ostrovní diagram autobusových koridorů i skutečné GPS mapy tras se zvýrazněnými přestupními uzly `(T)` (bez tramvají) a celoobrazovkovým zobrazením s pinch-to-zoom.
+- **Oblíbené linky, Nastavení a Nápověda:** Rychlý filtr oblíbených linek, volba intervalu obnovování živých dat, týdenní aktualizace GTFS na pozadí přes Wi-Fi (WorkManager) a vestavěný český průvodce **Nápověda**.
 
 ## Podepisování vydání (Release Signing)
 Podpisový klíč (`.jks`) ani `keystore.properties` nejsou součástí repozitáře. Pro lokální podepsaný build `assembleRelease` vytvořte mimo Git soubor `keystore.properties` (viz `.gitignore`):

@@ -90,4 +90,42 @@ class StopGroupingHelperTest {
         assertEquals(1, groups.size)
         assertEquals(listOf("1126", "7134"), groups.first().allStopIds)
     }
+
+    @Test
+    fun matchesMultiTokenQueriesLikePuntaHidalgoAgainstPuntaDelHidalgo() {
+        val puntaDelHidalgo = GtfsStopEntity(
+            stopId = "1327",
+            stopCode = "1327",
+            stopName = "PUNTA DEL HIDALGO",
+            stopLat = 28.5760,
+            stopLon = -16.3220,
+            locationType = 0,
+            parentStation = null,
+            platformCode = null
+        )
+        val puertoCruz = GtfsStopEntity(
+            stopId = "5090",
+            stopCode = "5090",
+            stopName = "ESTACIÓN PUERTO DE LA CRUZ",
+            stopLat = 28.4160,
+            stopLon = -16.5480,
+            locationType = 0,
+            parentStation = null,
+            platformCode = null
+        )
+
+        val puntaResults = StopGroupingHelper.searchAndGroupStops(
+            allStops = listOf(puntaDelHidalgo, puertoCruz),
+            query = "Punta hidalgo"
+        )
+        assertEquals(1, puntaResults.size)
+        assertEquals("PUNTA DEL HIDALGO", puntaResults.first().displayName)
+
+        val puertoResults = StopGroupingHelper.searchAndGroupStops(
+            allStops = listOf(puntaDelHidalgo, puertoCruz),
+            query = "Puerto cruz"
+        )
+        assertEquals(1, puertoResults.size)
+        assertEquals("ESTACIÓN PUERTO DE LA CRUZ", puertoResults.first().displayName)
+    }
 }

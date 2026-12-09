@@ -40,6 +40,11 @@ class TitsaLinesFilterAndNetworkTest {
 
         assertTrue(TitsaIslandNetworkData.nodes.any { it.isTransferHub })
         assertTrue(TitsaIslandNetworkData.nodes.any { !it.isTransferHub })
+        assertTrue("punta_hidalgo" in nodeIds)
+        assertTrue("bajamar" in nodeIds)
+        assertTrue("tegueste" in nodeIds)
+        assertTrue("tejina" in nodeIds)
+        assertTrue(TitsaBusLineFilter.matchesAllQueryTokens("SANTA CRUZ PUNTA DEL HIDALGO", "Punta hidalgo"))
 
         for (edge in TitsaIslandNetworkData.edges) {
             assertTrue("Missing fromId: ${edge.fromId}", edge.fromId in nodeIds)

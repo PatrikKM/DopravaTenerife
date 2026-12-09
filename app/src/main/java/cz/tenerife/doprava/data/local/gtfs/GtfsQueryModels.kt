@@ -36,5 +36,7 @@ data class RawTripStopRow(
     val arrivalTime: String,
     val departureTime: String,
     val arrivalSeconds: Int,
-    val departureSeconds: Int
+    val departureSeconds: Int,
+    val stopLat: Double? = null,
+    val stopLon: Double? = null
 )

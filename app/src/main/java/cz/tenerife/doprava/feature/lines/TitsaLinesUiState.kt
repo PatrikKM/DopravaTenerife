@@ -12,6 +12,7 @@ data class TitsaLinesUiState(
     val hasGtfsData: Boolean = false,
     val busRoutes: List<BusRouteSummary> = TitsaIslandNetworkData.fallbackBusRoutes,
     val routeSearchQuery: String = "",
+    val isIslandMapFullScreen: Boolean = false,
     val selectedRouteId: String? = null,
     val selectedRouteStops: List<RouteDiagramStop> = emptyList(),
     val isLoadingRouteStops: Boolean = false,
@@ -34,11 +35,10 @@ data class TitsaLinesUiState(
 
     val filteredBusRoutes: List<BusRouteSummary>
         get() {
-            val normalizedQuery = TitsaBusLineFilter.normalizeText(routeSearchQuery)
-            if (normalizedQuery.isEmpty()) return busRoutes
+            if (routeSearchQuery.isBlank()) return busRoutes
             return busRoutes.filter { route ->
-                TitsaBusLineFilter.normalizeText(route.shortName).contains(normalizedQuery) ||
-                    TitsaBusLineFilter.normalizeText(route.longName).contains(normalizedQuery)
+                TitsaBusLineFilter.matchesAllQueryTokens(route.shortName, routeSearchQuery) ||
+                    TitsaBusLineFilter.matchesAllQueryTokens(route.longName, routeSearchQuery)
             }
         }
 

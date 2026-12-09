@@ -128,8 +128,9 @@ object StopGroupingHelper {
         val normalizedQuery = normalizeStopName(trimmed)
         if (normalizedQuery.isEmpty() || allStops.isEmpty()) return emptyList()
 
+        val normalizedTokens = normalizedQuery.split(' ').filter { it.isNotEmpty() }
         val directMatches = allStops.filter { stop ->
-            normalizeStopName(stop.stopName).contains(normalizedQuery) ||
+            matchesQueryTokens(stop.stopName, normalizedQuery, normalizedTokens) ||
                 stop.stopId.contains(trimmed, ignoreCase = true) ||
                 (stop.stopCode ?: "").contains(trimmed, ignoreCase = true)
         }
@@ -203,6 +204,18 @@ object StopGroupingHelper {
         if (normalizedName == normalizedQuery) return 1
         if (normalizedName.startsWith(normalizedQuery)) return 2
         if (normalizedName.contains(normalizedQuery)) return 3
-        return 4
+        val tokens = normalizedQuery.split(' ').filter { it.isNotEmpty() }
+        if (tokens.isNotEmpty() && tokens.all { normalizedName.contains(it) }) return 4
+        return 5
+    }
+
+    fun matchesQueryTokens(
+        stopName: String,
+        normalizedQuery: String,
+        precomputedTokens: List<String> = normalizedQuery.split(' ').filter { it.isNotEmpty() }
+    ): Boolean {
+        val normalizedName = normalizeStopName(stopName)
+        if (normalizedName.contains(normalizedQuery)) return true
+        return precomputedTokens.isNotEmpty() && precomputedTokens.all { normalizedName.contains(it) }
     }
 }

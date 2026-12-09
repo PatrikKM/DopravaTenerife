@@ -455,11 +455,10 @@ class DepartureBoardViewModel(
     }
 
     private suspend fun computeHomeSearchResults(trimmedQuery: String): List<StationSearchResult> {
-        val normalizedQuery = normalizeText(trimmedQuery)
         val savedMatches = stationRegistry.getStations()
             .filter { station ->
-                normalizeText(station.stationName).contains(normalizedQuery) ||
-                    normalizeText(station.city).contains(normalizedQuery) ||
+                matchesTokens(station.stationName, trimmedQuery) ||
+                    matchesTokens(station.city, trimmedQuery) ||
                     station.titsaStopIds.any { it.contains(trimmedQuery, ignoreCase = true) }
             }
             .map { StationSearchResult.SavedStation(it) }
@@ -530,9 +529,9 @@ class DepartureBoardViewModel(
             afterFavorites
         } else {
             afterFavorites.filter { departure ->
-                normalizeText(departure.lineNumber).contains(normalizedQuery) ||
-                    normalizeText(departure.destination).contains(normalizedQuery) ||
-                    departure.tags.any { normalizeText(it.label).contains(normalizedQuery) }
+                matchesTokens(departure.lineNumber, query) ||
+                    matchesTokens(departure.destination, query) ||
+                    departure.tags.any { matchesTokens(it.label, query) }
             }
         }
 
@@ -566,14 +565,24 @@ class DepartureBoardViewModel(
         )
     }
 
+    private fun matchesTokens(target: String, query: String): Boolean {
+        val normalizedTarget = normalizeText(target)
+        val normalizedQuery = normalizeText(query)
+        if (normalizedQuery.isEmpty()) return true
+        if (normalizedTarget.contains(normalizedQuery)) return true
+        val tokens = normalizedQuery.split(WHITESPACE_REGEX).filter { it.isNotEmpty() }
+        return tokens.isNotEmpty() && tokens.all { token -> normalizedTarget.contains(token) }
+    }
+
     private fun normalizeText(input: String): String {
         val trimmed = input.trim().lowercase()
         val decomposed = Normalizer.normalize(trimmed, Normalizer.Form.NFD)
-        return DIACRITICS_REGEX.replace(decomposed, "")
+        return WHITESPACE_REGEX.replace(DIACRITICS_REGEX.replace(decomposed, ""), " ").trim()
     }
 
     companion object {
         private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
+        private val WHITESPACE_REGEX = Regex("\\s+")
 
         fun factory(
             stationRegistry: StationRegistry,

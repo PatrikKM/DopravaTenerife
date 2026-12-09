@@ -19,3 +19,6 @@ data object SettingsDestination
 
 @Serializable
 data object TitsaLinesDestination
+
+@Serializable
+data object HelpDestination

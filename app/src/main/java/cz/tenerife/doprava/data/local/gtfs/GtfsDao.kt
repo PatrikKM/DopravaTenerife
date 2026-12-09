@@ -306,7 +306,9 @@ interface GtfsDao {
             st.arrivalTime AS arrivalTime,
             st.departureTime AS departureTime,
             st.arrivalSeconds AS arrivalSeconds,
-            st.departureSeconds AS departureSeconds
+            st.departureSeconds AS departureSeconds,
+            s.stopLat AS stopLat,
+            s.stopLon AS stopLon
         FROM gtfs_stop_times st
         INNER JOIN gtfs_stops s ON st.stopId = s.stopId
         WHERE st.tripId = :tripId
@@ -327,7 +329,9 @@ interface GtfsDao {
             st.arrivalTime AS arrivalTime,
             st.departureTime AS departureTime,
             st.arrivalSeconds AS arrivalSeconds,
-            st.departureSeconds AS departureSeconds
+            st.departureSeconds AS departureSeconds,
+            s.stopLat AS stopLat,
+            s.stopLon AS stopLon
         FROM gtfs_stop_times st
         INNER JOIN gtfs_stops s ON st.stopId = s.stopId
         WHERE st.tripId = :tripId

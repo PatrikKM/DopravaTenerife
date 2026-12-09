@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.Icon
@@ -74,7 +76,9 @@ fun IslandTransitDiagram(
     selectedCorridorId: String?,
     selectedNodeId: String,
     onSelectNode: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isFullScreen: Boolean = false,
+    onExpandFullScreen: (() -> Unit)? = null
 ) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -114,25 +118,32 @@ fun IslandTransitDiagram(
         }
     }
 
+    val maxZoom = if (isFullScreen) 4.8f else 3.2f
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = BoardBackground,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, BoardBorder)
+        shape = if (isFullScreen) RoundedCornerShape(0.dp) else RoundedCornerShape(14.dp),
+        border = if (isFullScreen) null else BorderStroke(1.dp, BoardBorder)
     ) {
-        Box(
-            modifier = Modifier
+        val boxModifier = if (isFullScreen) {
+            Modifier
+                .fillMaxSize()
+                .clipToBounds()
+        } else {
+            Modifier
                 .fillMaxWidth()
-                .height(410.dp)
+                .height(340.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .clipToBounds()
-        ) {
+        }
+        Box(modifier = boxModifier) {
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(Unit) {
+                    .pointerInput(isFullScreen) {
                         detectTransformGestures { _, pan, zoom, _ ->
-                            val nextScale = (scale * zoom).coerceIn(1f, 3.2f)
+                            val nextScale = (scale * zoom).coerceIn(1f, maxZoom)
                             scale = nextScale
                             if (nextScale <= 1.02f) {
                                 scale = 1f
@@ -173,6 +184,8 @@ fun IslandTransitDiagram(
                             }
                             if (bestNode != null && bestDistance <= tapThreshold) {
                                 onSelectNode(bestNode.id)
+                            } else if (!isFullScreen) {
+                                onExpandFullScreen?.invoke()
                             }
                         }
                     }
@@ -353,6 +366,35 @@ fun IslandTransitDiagram(
                 }
             }
 
+            if (!isFullScreen && onExpandFullScreen != null) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(10.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(BoardSurfaceElevated.copy(alpha = 0.94f))
+                        .border(1.dp, LedAmber.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                        .clickable(onClick = onExpandFullScreen)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.OpenInFull,
+                        contentDescription = "Otevřít mapu na celou obrazovku",
+                        tint = LedAmber,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Celá obrazovka",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LedAmber,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
             // Zoom controls in top-right corner
             Row(
                 modifier = Modifier
@@ -364,7 +406,7 @@ fun IslandTransitDiagram(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
-                    onClick = { scale = (scale * 1.35f).coerceAtMost(3.2f) },
+                    onClick = { scale = (scale * 1.35f).coerceAtMost(maxZoom) },
                     modifier = Modifier.size(36.dp)
                 ) {
                     Icon(

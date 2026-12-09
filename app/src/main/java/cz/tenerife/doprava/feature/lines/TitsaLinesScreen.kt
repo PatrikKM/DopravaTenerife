@@ -1,5 +1,6 @@
 package cz.tenerife.doprava.feature.lines
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -18,18 +19,21 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DirectionsBus
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,11 +48,13 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +79,7 @@ import cz.tenerife.doprava.core.ui.theme.LedAmberContainer
 import cz.tenerife.doprava.core.ui.theme.StatusOnTime
 import cz.tenerife.doprava.core.ui.theme.StatusOnTimeContainer
 import cz.tenerife.doprava.feature.lines.components.IslandTransitDiagram
+import cz.tenerife.doprava.feature.lines.components.RouteGpsMapCanvas
 
 @Composable
 fun TitsaLinesRoute(
@@ -87,6 +94,8 @@ fun TitsaLinesRoute(
         onSelectTab = viewModel::onSelectTab,
         onSelectCorridor = viewModel::onSelectCorridor,
         onSelectNode = viewModel::onSelectNode,
+        onOpenIslandMapFullScreen = viewModel::onOpenIslandMapFullScreen,
+        onCloseIslandMapFullScreen = viewModel::onCloseIslandMapFullScreen,
         onOpenLineFromDiagram = viewModel::onOpenLineFromDiagram,
         onRouteSearchQueryChange = viewModel::onRouteSearchQueryChange,
         onClearRouteSearch = viewModel::onClearRouteSearch,
@@ -104,6 +113,8 @@ fun TitsaLinesScreen(
     onSelectTab: (TitsaLinesTab) -> Unit,
     onSelectCorridor: (String?) -> Unit,
     onSelectNode: (String) -> Unit,
+    onOpenIslandMapFullScreen: () -> Unit,
+    onCloseIslandMapFullScreen: () -> Unit,
     onOpenLineFromDiagram: (String) -> Unit,
     onRouteSearchQueryChange: (String) -> Unit,
     onClearRouteSearch: () -> Unit,
@@ -112,6 +123,42 @@ fun TitsaLinesScreen(
     onToggleOnlyTransferStops: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val activeRoute = uiState.selectedRoute
+    BackHandler(enabled = activeRoute != null || uiState.isIslandMapFullScreen) {
+        when {
+            activeRoute != null -> onClearSelectedRoute()
+            uiState.isIslandMapFullScreen -> onCloseIslandMapFullScreen()
+        }
+    }
+
+    if (activeRoute != null) {
+        FullScreenRouteMapView(
+            route = activeRoute,
+            stops = uiState.visibleRouteStops,
+            allStops = uiState.selectedRouteStops,
+            transferStopsCount = uiState.transferStopsCountOnRoute,
+            isLoading = uiState.isLoadingRouteStops,
+            onlyTransferStops = uiState.onlyTransferStopsOnRoute,
+            hasGtfsData = uiState.hasGtfsData,
+            onToggleOnlyTransferStops = onToggleOnlyTransferStops,
+            onBackClick = onClearSelectedRoute,
+            modifier = modifier
+        )
+        return
+    }
+
+    if (uiState.isIslandMapFullScreen) {
+        FullScreenIslandMapView(
+            uiState = uiState,
+            onSelectCorridor = onSelectCorridor,
+            onSelectNode = onSelectNode,
+            onOpenLineFromDiagram = onOpenLineFromDiagram,
+            onBackClick = onCloseIslandMapFullScreen,
+            modifier = modifier
+        )
+        return
+    }
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -207,6 +254,7 @@ fun TitsaLinesScreen(
                         uiState = uiState,
                         onSelectCorridor = onSelectCorridor,
                         onSelectNode = onSelectNode,
+                        onExpandFullScreen = onOpenIslandMapFullScreen,
                         onOpenLineFromDiagram = onOpenLineFromDiagram
                     )
                 }
@@ -216,10 +264,453 @@ fun TitsaLinesScreen(
                         uiState = uiState,
                         onSearchQueryChange = onRouteSearchQueryChange,
                         onClearSearch = onClearRouteSearch,
-                        onSelectRoute = onSelectRoute,
-                        onClearSelectedRoute = onClearSelectedRoute,
-                        onToggleOnlyTransferStops = onToggleOnlyTransferStops
+                        onSelectRoute = onSelectRoute
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FullScreenIslandMapView(
+    uiState: TitsaLinesUiState,
+    onSelectCorridor: (String?) -> Unit,
+    onSelectNode: (String) -> Unit,
+    onOpenLineFromDiagram: (String) -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(BoardBackground)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(BoardSurface)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            IconButton(onClick = onBackClick) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = "Zpět",
+                    tint = BoardTextPrimary
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Mapa autobusů Tenerife",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = BoardTextPrimary,
+                    softWrap = true,
+                    maxLines = Int.MAX_VALUE
+                )
+                Text(
+                    text = "Oranžové body (T) = přestupní uzly",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LedAmber,
+                    softWrap = true,
+                    maxLines = Int.MAX_VALUE
+                )
+            }
+            BusOnlyPill()
+        }
+
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(BoardSurface)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item(key = "all") {
+                val allSelected = uiState.selectedCorridorId == null
+                FilterChip(
+                    selected = allSelected,
+                    onClick = { onSelectCorridor(null) },
+                    label = { Text(text = "Celý ostrov", style = MaterialTheme.typography.labelMedium) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = BoardSurfaceElevated,
+                        labelColor = BoardTextSecondary,
+                        selectedContainerColor = LedAmberContainer,
+                        selectedLabelColor = LedAmber
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = allSelected,
+                        borderColor = BoardBorder,
+                        selectedBorderColor = LedAmber
+                    )
+                )
+            }
+            items(items = uiState.corridors, key = { it.id }) { corridor ->
+                val selected = uiState.selectedCorridorId == corridor.id
+                val color = Color(corridor.colorHex)
+                FilterChip(
+                    selected = selected,
+                    onClick = { onSelectCorridor(corridor.id) },
+                    leadingIcon = {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                        )
+                    },
+                    label = { Text(text = corridor.name, style = MaterialTheme.typography.labelMedium) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = BoardSurfaceElevated,
+                        labelColor = BoardTextSecondary,
+                        selectedContainerColor = color.copy(alpha = 0.2f),
+                        selectedLabelColor = BoardTextPrimary
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selected,
+                        borderColor = BoardBorder,
+                        selectedBorderColor = color
+                    )
+                )
+            }
+        }
+        HorizontalDivider(color = BoardDivider)
+
+        IslandTransitDiagram(
+            corridors = uiState.corridors,
+            nodes = uiState.nodes,
+            edges = uiState.edges,
+            selectedCorridorId = uiState.selectedCorridorId,
+            selectedNodeId = uiState.selectedNodeId,
+            onSelectNode = onSelectNode,
+            isFullScreen = true,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        )
+
+        HorizontalDivider(color = BoardDivider)
+        val node = uiState.selectedNode
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(BoardSurface)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (node.isTransferHub) {
+                    TransferBadgeIcon(size = 24.dp)
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(BoardSurfaceElevated)
+                            .border(2.dp, BoardTextSecondary, CircleShape)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = node.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = BoardTextPrimary,
+                        softWrap = true,
+                        maxLines = Int.MAX_VALUE
+                    )
+                    Text(
+                        text = if (node.isTransferHub) "Přestupní uzel (T) · ${node.region}" else node.region,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (node.isTransferHub) LedAmber else BoardTextSecondary,
+                        softWrap = true,
+                        maxLines = Int.MAX_VALUE
+                    )
+                }
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(items = node.lines, key = { it }) { line ->
+                    LineNumberBadge(
+                        lineNumber = line,
+                        colorHex = if (node.isTransferHub) 0xFF1D4ED8 else 0xFF334155,
+                        modifier = Modifier.clickable { onOpenLineFromDiagram(line) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+private enum class FullScreenRouteMode(val label: String) {
+    MAP("Mapa linky"),
+    STOPS("Seznam zastávek")
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FullScreenRouteMapView(
+    route: BusRouteSummary,
+    stops: List<RouteDiagramStop>,
+    allStops: List<RouteDiagramStop>,
+    transferStopsCount: Int,
+    isLoading: Boolean,
+    onlyTransferStops: Boolean,
+    hasGtfsData: Boolean,
+    onToggleOnlyTransferStops: () -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var mode by remember(route.routeId) { mutableStateOf(FullScreenRouteMode.MAP) }
+    var selectedStopId by remember(route.routeId, allStops) {
+        mutableStateOf(allStops.firstOrNull()?.stopId)
+    }
+    val lineColor = Color(route.colorHex)
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(BoardBackground)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(BoardSurface)
+                .padding(start = 6.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            IconButton(onClick = onBackClick) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = "Zpět na linky",
+                    tint = BoardTextPrimary
+                )
+            }
+            LineNumberBadge(
+                lineNumber = route.shortName,
+                colorHex = route.colorHex
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = route.longName,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = BoardTextPrimary,
+                    softWrap = true,
+                    maxLines = Int.MAX_VALUE
+                )
+                if (allStops.isNotEmpty()) {
+                    Text(
+                        text = "${allStops.size} zastávek · $transferStopsCount přestupních bodů (T)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LedAmber,
+                        softWrap = true,
+                        maxLines = Int.MAX_VALUE
+                    )
+                }
+            }
+        }
+
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(BoardSurface)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            FullScreenRouteMode.entries.forEach { tabMode ->
+                val selected = mode == tabMode
+                FilterChip(
+                    selected = selected,
+                    onClick = { mode = tabMode },
+                    leadingIcon = {
+                        if (tabMode == FullScreenRouteMode.MAP) {
+                            Icon(
+                                imageVector = Icons.Outlined.Map,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.DirectionsBus,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    },
+                    label = { Text(text = tabMode.label, style = MaterialTheme.typography.labelMedium) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = BoardSurfaceElevated,
+                        labelColor = BoardTextSecondary,
+                        selectedContainerColor = LedAmberContainer,
+                        selectedLabelColor = LedAmber,
+                        selectedLeadingIconColor = LedAmber
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selected,
+                        borderColor = BoardBorder,
+                        selectedBorderColor = LedAmber
+                    )
+                )
+            }
+
+            if (allStops.isNotEmpty()) {
+                FilterChip(
+                    selected = onlyTransferStops,
+                    onClick = onToggleOnlyTransferStops,
+                    leadingIcon = { TransferBadgeIcon(size = 18.dp) },
+                    label = {
+                        Text(
+                            text = "Jen (T) ($transferStopsCount)",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = BoardSurfaceElevated,
+                        labelColor = BoardTextSecondary,
+                        selectedContainerColor = LedAmberContainer,
+                        selectedLabelColor = LedAmber
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = onlyTransferStops,
+                        borderColor = BoardBorder,
+                        selectedBorderColor = LedAmber
+                    )
+                )
+            }
+        }
+        HorizontalDivider(color = BoardDivider)
+
+        when {
+            isLoading -> {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = LedAmber)
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Načítám mapu linky a přestupní body…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = BoardTextSecondary
+                        )
+                    }
+                }
+            }
+
+            !hasGtfsData || allStops.isEmpty() -> {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (!hasGtfsData) {
+                            "Pro zobrazení mapy celé linky a bodů (T) nejprve stáhněte offline GTFS data v Nastavení."
+                        } else {
+                            "Pro tuto linku nejsou v aktuálním GTFS balíku dostupné zastávky."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BoardTextSecondary
+                    )
+                }
+            }
+
+            mode == FullScreenRouteMode.MAP -> {
+                RouteGpsMapCanvas(
+                    stops = stops.ifEmpty { allStops },
+                    lineColor = lineColor,
+                    selectedStopId = selectedStopId,
+                    onSelectStop = { id -> selectedStopId = id },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                )
+
+                val selectedStop = allStops.firstOrNull { it.stopId == selectedStopId } ?: allStops.firstOrNull()
+                if (selectedStop != null) {
+                    HorizontalDivider(color = BoardDivider)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(BoardSurface)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (selectedStop.isTransferHub) {
+                            TransferBadgeIcon(size = 26.dp)
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clip(CircleShape)
+                                    .background(BoardSurfaceElevated)
+                                    .border(2.dp, lineColor, CircleShape)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = selectedStop.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = BoardTextPrimary,
+                                softWrap = true,
+                                maxLines = Int.MAX_VALUE
+                            )
+                            val meta = buildString {
+                                if (selectedStop.isTransferHub) {
+                                    append("Přestupní bod (T) · ")
+                                }
+                                append("Zastávka ${selectedStop.stopCode}")
+                                selectedStop.platformCode?.let { append(" · Dársena $it") }
+                            }
+                            Text(
+                                text = meta,
+                                style = BoardMonoStyles.platformNumber,
+                                color = if (selectedStop.isTransferHub) LedAmber else BoardTextSecondary,
+                                softWrap = true,
+                                maxLines = Int.MAX_VALUE
+                            )
+                        }
+                    }
+                }
+            }
+
+            else -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(16.dp)
+                ) {
+                    items(
+                        items = stops.withIndex().toList(),
+                        key = { "${it.index}_${it.value.stopId}" }
+                    ) { indexedStop ->
+                        SchematicRouteStopRow(
+                            stop = indexedStop.value,
+                            isFirst = indexedStop.index == 0,
+                            isLast = indexedStop.index == stops.lastIndex,
+                            lineColor = lineColor
+                        )
+                    }
                 }
             }
         }
@@ -259,6 +750,7 @@ private fun IslandDiagramContent(
     uiState: TitsaLinesUiState,
     onSelectCorridor: (String?) -> Unit,
     onSelectNode: (String) -> Unit,
+    onExpandFullScreen: () -> Unit,
     onOpenLineFromDiagram: (String) -> Unit
 ) {
     LazyColumn(
@@ -312,7 +804,7 @@ private fun IslandDiagramContent(
                         }
                     }
                     Text(
-                        text = "Diagram zobrazuje výhradně autobusové linky TITSA na ostrově Tenerife (bez tramvají).",
+                        text = "Diagram zobrazuje výhradně autobusové linky TITSA (bez tramvají). Klepnutím na „Celá obrazovka“ nebo na linku níže otevřete mapu přes celý displej.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = BoardTextSecondary
                     )
@@ -394,7 +886,9 @@ private fun IslandDiagramContent(
                 edges = uiState.edges,
                 selectedCorridorId = uiState.selectedCorridorId,
                 selectedNodeId = uiState.selectedNodeId,
-                onSelectNode = onSelectNode
+                onSelectNode = onSelectNode,
+                isFullScreen = false,
+                onExpandFullScreen = onExpandFullScreen
             )
         }
 
@@ -465,7 +959,7 @@ private fun SelectedNodeCard(
             }
 
             Text(
-                text = "Hlavní autobusové linky (klepnutím otevřete trasu linky):",
+                text = "Hlavní autobusové linky (klepnutím otevřete mapu linky na celou obrazovku):",
                 style = MaterialTheme.typography.labelSmall,
                 color = BoardTextSecondary
             )
@@ -486,15 +980,12 @@ private fun SelectedNodeCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BusRoutesListContent(
     uiState: TitsaLinesUiState,
     onSearchQueryChange: (String) -> Unit,
     onClearSearch: () -> Unit,
-    onSelectRoute: (String) -> Unit,
-    onClearSelectedRoute: () -> Unit,
-    onToggleOnlyTransferStops: () -> Unit
+    onSelectRoute: (String) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -511,7 +1002,7 @@ private fun BusRoutesListContent(
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = BoardTextPrimary),
                 placeholder = {
                     Text(
-                        text = "Hledat autobusovou linku nebo město (např. 110, 946)…",
+                        text = "Hledat linku nebo cíl (např. 050, Punta hidalgo)…",
                         style = MaterialTheme.typography.bodyMedium,
                         color = BoardTextMuted
                     )
@@ -544,23 +1035,6 @@ private fun BusRoutesListContent(
             )
         }
 
-        val activeRoute = uiState.selectedRoute
-        if (activeRoute != null) {
-            item(key = "selected_route_diagram") {
-                RouteDiagramCard(
-                    route = activeRoute,
-                    stops = uiState.visibleRouteStops,
-                    totalStopsCount = uiState.selectedRouteStops.size,
-                    transferStopsCount = uiState.transferStopsCountOnRoute,
-                    isLoading = uiState.isLoadingRouteStops,
-                    onlyTransferStops = uiState.onlyTransferStopsOnRoute,
-                    hasGtfsData = uiState.hasGtfsData,
-                    onToggleOnlyTransferStops = onToggleOnlyTransferStops,
-                    onClose = onClearSelectedRoute
-                )
-            }
-        }
-
         if (uiState.filteredBusRoutes.isEmpty()) {
             item(key = "empty_routes") {
                 Surface(
@@ -582,18 +1056,14 @@ private fun BusRoutesListContent(
                 items = uiState.filteredBusRoutes,
                 key = { it.routeId }
             ) { route ->
-                val isSelected = route.routeId == uiState.selectedRouteId
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { onSelectRoute(route.routeId) },
-                    color = if (isSelected) LedAmberContainer else BoardSurface,
+                    color = BoardSurface,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(
-                        width = if (isSelected) 1.5.dp else 1.dp,
-                        color = if (isSelected) LedAmber else BoardBorder
-                    )
+                    border = BorderStroke(1.dp, BoardBorder)
                 ) {
                     Row(
                         modifier = Modifier
@@ -610,15 +1080,15 @@ private fun BusRoutesListContent(
                             Text(
                                 text = route.longName,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = if (isSelected) LedAmber else BoardTextPrimary,
+                                color = BoardTextPrimary,
                                 softWrap = true,
                                 maxLines = Int.MAX_VALUE
                             )
                             Text(
                                 text = if (route.fromGtfs) {
-                                    if (isSelected) "Zobrazen diagram trasy níže" else "Klepnutím zobrazíte schéma zastávek a body (T)"
+                                    "Klepnutím otevřete mapu linky na celou obrazovku"
                                 } else {
-                                    "Základní přehled (stáhněte GTFS pro detail zastávek)"
+                                    "Základní přehled (stáhněte GTFS pro mapu zastávek)"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = BoardTextSecondary,
@@ -626,160 +1096,6 @@ private fun BusRoutesListContent(
                                 maxLines = Int.MAX_VALUE
                             )
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RouteDiagramCard(
-    route: BusRouteSummary,
-    stops: List<RouteDiagramStop>,
-    totalStopsCount: Int,
-    transferStopsCount: Int,
-    isLoading: Boolean,
-    onlyTransferStops: Boolean,
-    hasGtfsData: Boolean,
-    onToggleOnlyTransferStops: () -> Unit,
-    onClose: () -> Unit
-) {
-    val lineColor = Color(route.colorHex)
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = BoardSurface,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.5.dp, LedAmber.copy(alpha = 0.7f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                LineNumberBadge(
-                    lineNumber = route.shortName,
-                    colorHex = route.colorHex,
-                    large = true
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = route.longName,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = BoardTextPrimary,
-                        softWrap = true,
-                        maxLines = Int.MAX_VALUE
-                    )
-                    if (totalStopsCount > 0) {
-                        Text(
-                            text = "$totalStopsCount zastávek · $transferStopsCount přestupních bodů (T)",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = LedAmber,
-                            softWrap = true
-                        )
-                    }
-                }
-                IconButton(onClick = onClose) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = "Zavřít detail linky",
-                        tint = BoardTextSecondary
-                    )
-                }
-            }
-
-            if (totalStopsCount > 0) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    FilterChip(
-                        selected = onlyTransferStops,
-                        onClick = onToggleOnlyTransferStops,
-                        leadingIcon = { TransferBadgeIcon(size = 18.dp) },
-                        label = {
-                            Text(
-                                text = "Jen přestupní body (T) ($transferStopsCount)",
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = BoardSurfaceElevated,
-                            labelColor = BoardTextSecondary,
-                            selectedContainerColor = LedAmberContainer,
-                            selectedLabelColor = LedAmber
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = onlyTransferStops,
-                            borderColor = BoardBorder,
-                            selectedBorderColor = LedAmber
-                        )
-                    )
-                }
-            }
-
-            HorizontalDivider(color = BoardDivider)
-
-            when {
-                isLoading -> {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CircularProgressIndicator(
-                            color = LedAmber,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = "Načítám trasu a přestupní body…",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = BoardTextSecondary
-                        )
-                    }
-                }
-
-                !hasGtfsData || stops.isEmpty() -> {
-                    Text(
-                        text = if (!hasGtfsData) {
-                            "Pro zobrazení kompletního seznamu zastávek a bodů (T) stáhněte offline GTFS databázi v Nastavení."
-                        } else {
-                            "Pro zvolený filtr nejsou na této trase žádné zastávky."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = BoardTextSecondary
-                    )
-                }
-
-                else -> {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        stops.forEachIndexed { index, stop ->
-                            SchematicRouteStopRow(
-                                stop = stop,
-                                isFirst = index == 0,
-                                isLast = index == stops.lastIndex,
-                                lineColor = lineColor
-                            )
-                        }
-                    }
-                    TextButton(
-                        onClick = onClose,
-                        modifier = Modifier.align(Alignment.End)
-                    ) {
-                        Text(text = "Skrýt trasu", color = LedAmber)
                     }
                 }
             }

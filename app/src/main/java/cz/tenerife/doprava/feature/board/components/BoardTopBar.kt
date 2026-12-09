@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.AddLocationAlt
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Check
@@ -88,6 +89,7 @@ fun BoardTopBar(
     onSyncGtfsClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onTitsaLinesClick: () -> Unit = {},
+    onHelpClick: () -> Unit = {},
     onExitApp: () -> Unit = {},
     modifier: Modifier = Modifier,
     extraActions: @Composable RowScope.() -> Unit = {}
@@ -433,6 +435,37 @@ fun BoardTopBar(
                                     onClick = {
                                         actionsMenuExpanded = false
                                         onTitsaLinesClick()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(
+                                                text = "Nápověda",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = BoardTextPrimary,
+                                                softWrap = true,
+                                                maxLines = Int.MAX_VALUE
+                                            )
+                                            Text(
+                                                text = "Průvodce vyhledáváním, živými daty a mapou",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = BoardTextSecondary,
+                                                softWrap = true,
+                                                maxLines = Int.MAX_VALUE
+                                            )
+                                        }
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                                            contentDescription = null,
+                                            tint = LedAmber
+                                        )
+                                    },
+                                    onClick = {
+                                        actionsMenuExpanded = false
+                                        onHelpClick()
                                     }
                                 )
                                 HorizontalDivider(color = BoardDivider)

@@ -82,6 +82,14 @@ class TitsaLinesViewModel(
         _uiState.update { it.copy(selectedNodeId = nodeId) }
     }
 
+    fun onOpenIslandMapFullScreen() {
+        _uiState.update { it.copy(isIslandMapFullScreen = true) }
+    }
+
+    fun onCloseIslandMapFullScreen() {
+        _uiState.update { it.copy(isIslandMapFullScreen = false) }
+    }
+
     fun onRouteSearchQueryChange(query: String) {
         _uiState.update { it.copy(routeSearchQuery = query) }
     }
@@ -141,7 +149,9 @@ class TitsaLinesViewModel(
                         name = name,
                         isTransferHub = TitsaBusLineFilter.isTransferStopName(name),
                         platformCode = stop.platformCode?.takeIf { it.isNotBlank() },
-                        sequence = stop.stopSequence
+                        sequence = stop.stopSequence,
+                        latitude = stop.stopLat,
+                        longitude = stop.stopLon
                     )
                 }
             }
@@ -176,11 +186,14 @@ class TitsaLinesViewModel(
         _uiState.update {
             it.copy(
                 activeTab = TitsaLinesTab.ROUTE_LIST,
+                isIslandMapFullScreen = false,
                 routeSearchQuery = lineNumber
             )
         }
-        if (matched != null && _uiState.value.selectedRouteId != matched.routeId) {
-            onSelectRoute(matched.routeId)
+        if (matched != null) {
+            if (_uiState.value.selectedRouteId != matched.routeId) {
+                onSelectRoute(matched.routeId)
+            }
         }
     }
 
