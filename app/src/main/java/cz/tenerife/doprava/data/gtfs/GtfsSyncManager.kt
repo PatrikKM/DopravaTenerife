@@ -2,6 +2,8 @@ package cz.tenerife.doprava.data.gtfs
 
 import android.content.Context
 import androidx.room.withTransaction
+import cz.tenerife.doprava.core.i18n.AppLanguageState
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.time.CanaryClock
 import cz.tenerife.doprava.data.local.gtfs.GtfsCalendarDateEntity
 import cz.tenerife.doprava.data.local.gtfs.GtfsCalendarEntity
@@ -62,7 +64,7 @@ class GtfsSyncManager(
                 val resolvedSourceUrl = downloadArchiveToTempFile(tempZipFile)
 
                 _syncState.value = GtfsSyncState.Importing(
-                    stageLabel = "Ukládání do databáze…",
+                    stageLabel = tr(AppLanguageState.current, "Ukládání do databáze…", "Saving to database…"),
                     processedRows = 0
                 )
                 importZipTransactionally(tempZipFile, resolvedSourceUrl)
@@ -95,7 +97,9 @@ class GtfsSyncManager(
                 lastError = e
             }
         }
-        throw lastError ?: IOException("Nepodařilo se stáhnout jízdní řády TITSA.")
+        throw lastError ?: IOException(
+            tr(AppLanguageState.current, "Nepodařilo se stáhnout jízdní řády TITSA.", "Failed to download TITSA timetables.")
+        )
     }
 
     private fun downloadSingleUrl(url: String, targetFile: File) {
@@ -109,7 +113,9 @@ class GtfsSyncManager(
             if (!response.isSuccessful) {
                 throw HttpDownloadException(response.code)
             }
-            val body = response.body ?: throw IOException("Prázdná odpověď serveru TITSA.")
+            val body = response.body ?: throw IOException(
+                tr(AppLanguageState.current, "Prázdná odpověď serveru TITSA.", "Empty response from TITSA server.")
+            )
             val totalBytes = body.contentLength()
             var downloaded = 0L
             var lastReportedPercent = -1
@@ -148,7 +154,11 @@ class GtfsSyncManager(
             val missing = REQUIRED_GTFS_FILES.filterNot { entries.containsKey(it) }
             if (missing.isNotEmpty()) {
                 throw InvalidGtfsArchiveException(
-                    "Stažený archiv GTFS neobsahuje povinné soubory: ${missing.joinToString()}"
+                    tr(
+                        AppLanguageState.current,
+                        "Stažený archiv GTFS neobsahuje povinné soubory: ${missing.joinToString()}",
+                        "Downloaded GTFS archive is missing required files: ${missing.joinToString()}"
+                    )
                 )
             }
 
@@ -166,7 +176,7 @@ class GtfsSyncManager(
                 val stopsCount = streamEntryBatches(
                     zip = zip,
                     entry = entries.getValue("stops.txt"),
-                    stageLabel = "Ukládání zastávek do databáze…",
+                    stageLabel = tr(AppLanguageState.current, "Ukládání zastávek do databáze…", "Saving stops to database…"),
                     startRowCount = totalProcessedRows,
                     mapper = { row ->
                         val stopId = row.get("stop_id") ?: return@streamEntryBatches null
@@ -189,7 +199,7 @@ class GtfsSyncManager(
                 val routesCount = streamEntryBatches(
                     zip = zip,
                     entry = entries.getValue("routes.txt"),
-                    stageLabel = "Ukládání linek do databáze…",
+                    stageLabel = tr(AppLanguageState.current, "Ukládání linek do databáze…", "Saving bus lines to database…"),
                     startRowCount = totalProcessedRows,
                     mapper = { row ->
                         val routeId = row.get("route_id") ?: return@streamEntryBatches null
@@ -211,7 +221,7 @@ class GtfsSyncManager(
                     streamEntryBatches(
                         zip = zip,
                         entry = calendarEntry,
-                        stageLabel = "Ukládání kalendářů do databáze…",
+                        stageLabel = tr(AppLanguageState.current, "Ukládání kalendářů do databáze…", "Saving calendars to database…"),
                         startRowCount = totalProcessedRows,
                         mapper = { row ->
                             val serviceId = row.get("service_id") ?: return@streamEntryBatches null
@@ -239,7 +249,7 @@ class GtfsSyncManager(
                     streamEntryBatches(
                         zip = zip,
                         entry = calendarDatesEntry,
-                        stageLabel = "Ukládání výjimek kalendáře…",
+                        stageLabel = tr(AppLanguageState.current, "Ukládání výjimek kalendáře…", "Saving calendar exceptions…"),
                         startRowCount = totalProcessedRows,
                         mapper = { row ->
                             val serviceId = row.get("service_id") ?: return@streamEntryBatches null
@@ -260,7 +270,7 @@ class GtfsSyncManager(
                 val tripsCount = streamEntryBatches(
                     zip = zip,
                     entry = entries.getValue("trips.txt"),
-                    stageLabel = "Ukládání spojů do databáze…",
+                    stageLabel = tr(AppLanguageState.current, "Ukládání spojů do databáze…", "Saving trips to database…"),
                     startRowCount = totalProcessedRows,
                     mapper = { row ->
                         val tripId = row.get("trip_id") ?: return@streamEntryBatches null
@@ -281,7 +291,7 @@ class GtfsSyncManager(
                 val stopTimesCount = streamEntryBatches(
                     zip = zip,
                     entry = entries.getValue("stop_times.txt"),
-                    stageLabel = "Ukládání průjezdů do databáze…",
+                    stageLabel = tr(AppLanguageState.current, "Ukládání průjezdů do databáze…", "Saving stop times to database…"),
                     startRowCount = totalProcessedRows,
                     mapper = { row ->
                         val tripId = row.get("trip_id") ?: return@streamEntryBatches null
@@ -391,24 +401,46 @@ class GtfsSyncManager(
     }
 
     private fun mapExceptionToCzechMessage(error: Exception): Pair<String, Boolean> {
+        val lang = AppLanguageState.current
         return when (error) {
             is UnknownHostException -> {
-                "Zařízení je offline nebo se nepodařilo kontaktovat servery jízdních řádů." to true
+                tr(
+                    lang,
+                    "Zařízení je offline nebo se nepodařilo kontaktovat servery jízdních řádů.",
+                    "Device is offline or timetable servers could not be reached."
+                ) to true
             }
             is SocketTimeoutException -> {
-                "Vypršel časový limit při stahování jízdních řádů TITSA." to true
+                tr(
+                    lang,
+                    "Vypršel časový limit při stahování jízdních řádů TITSA.",
+                    "Timed out while downloading TITSA timetables."
+                ) to true
             }
             is HttpDownloadException -> {
-                "Server TITSA vrátil chybu HTTP ${error.code}. Zkuste to později." to true
+                tr(
+                    lang,
+                    "Server TITSA vrátil chybu HTTP ${error.code}. Zkuste to později.",
+                    "TITSA server returned HTTP ${error.code}. Please try again later."
+                ) to true
             }
             is InvalidGtfsArchiveException -> {
-                (error.message ?: "Stažený GTFS archiv má neplatnou strukturu.") to false
+                (error.message ?: tr(lang, "Stažený GTFS archiv má neplatnou strukturu.", "Downloaded GTFS archive has an invalid structure.")) to false
             }
             is IOException -> {
-                "Chyba sítě nebo zápisu při stahování jízdních řádů TITSA." to true
+                tr(
+                    lang,
+                    "Chyba sítě nebo zápisu při stahování jízdních řádů TITSA.",
+                    "Network or write error while downloading TITSA timetables."
+                ) to true
             }
             else -> {
-                "Nepodařilo se zpracovat jízdní řády TITSA: ${error.localizedMessage ?: "neznámá chyba"}." to false
+                val unknown = tr(lang, "neznámá chyba", "unknown error")
+                tr(
+                    lang,
+                    "Nepodařilo se zpracovat jízdní řády TITSA: ${error.localizedMessage ?: unknown}.",
+                    "Failed to process TITSA timetables: ${error.localizedMessage ?: unknown}."
+                ) to false
             }
         }
     }

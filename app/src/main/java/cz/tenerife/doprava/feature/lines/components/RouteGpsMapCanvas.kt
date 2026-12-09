@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.ui.theme.BoardBackground
 import cz.tenerife.doprava.core.ui.theme.BoardBorder
 import cz.tenerife.doprava.core.ui.theme.BoardSurface
@@ -84,13 +85,16 @@ fun RouteGpsMapCanvas(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "GPS mapa linky není k dispozici",
+                    text = tr("GPS mapa linky není k dispozici", "GPS route map unavailable"),
                     style = MaterialTheme.typography.titleMedium,
                     color = BoardTextPrimary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Pro zobrazení přesné mapy zastávek stáhněte offline GTFS data nebo přepněte na Seznam zastávek.",
+                    text = tr(
+                        "Pro zobrazení přesné mapy zastávek stáhněte offline GTFS data nebo přepněte na Seznam zastávek.",
+                        "Download offline GTFS data or switch to Stop list to inspect stops on this route."
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = BoardTextSecondary
                 )
@@ -360,7 +364,7 @@ fun RouteGpsMapCanvas(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Add,
-                    contentDescription = "Přiblížit",
+                    contentDescription = tr("Přiblížit", "Zoom in"),
                     tint = BoardTextPrimary,
                     modifier = Modifier.size(19.dp)
                 )
@@ -378,7 +382,7 @@ fun RouteGpsMapCanvas(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Remove,
-                    contentDescription = "Oddálit",
+                    contentDescription = tr("Oddálit", "Zoom out"),
                     tint = BoardTextPrimary,
                     modifier = Modifier.size(19.dp)
                 )
@@ -393,7 +397,7 @@ fun RouteGpsMapCanvas(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.RestartAlt,
-                        contentDescription = "Obnovit pohled",
+                        contentDescription = tr("Obnovit pohled", "Reset view"),
                         tint = LedAmber,
                         modifier = Modifier.size(19.dp)
                     )
@@ -402,7 +406,10 @@ fun RouteGpsMapCanvas(
         }
 
         Text(
-            text = "Přiblížit prsty · Klepněte na zastávku",
+            text = tr(
+                "Přiblížit prsty · Klepněte na zastávku",
+                "Pinch to zoom · Tap a stop"
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = BoardTextSecondary,
             modifier = Modifier

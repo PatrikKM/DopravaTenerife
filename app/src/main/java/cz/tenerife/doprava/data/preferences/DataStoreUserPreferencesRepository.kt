@@ -10,6 +10,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import cz.tenerife.doprava.core.i18n.AppLanguage
+import cz.tenerife.doprava.core.i18n.AppLanguageState
 import cz.tenerife.doprava.core.model.AppSettings
 import cz.tenerife.doprava.core.model.LiveRefreshInterval
 import cz.tenerife.doprava.core.model.StationConfig
@@ -56,12 +58,16 @@ class DataStoreUserPreferencesRepository(
                 LiveRefreshInterval.SECONDS_45.seconds
             }
 
+            val language = AppLanguage.fromCode(prefs[KEY_APP_LANGUAGE])
+            AppLanguageState.current = language
+
             AppSettings(
                 selectedStationId = prefs[KEY_SELECTED_STATION_ID],
                 favoriteLines = prefs[KEY_FAVORITE_LINES] ?: emptySet(),
                 autoGtfsWifiSyncEnabled = prefs[KEY_AUTO_GTFS_WIFI_SYNC] ?: true,
                 liveRefreshInterval = LiveRefreshInterval.fromSeconds(refreshSeconds),
-                customStations = customStations
+                customStations = customStations,
+                language = language
             )
         }
         .flowOn(Dispatchers.IO)
@@ -101,6 +107,15 @@ class DataStoreUserPreferencesRepository(
         withContext(Dispatchers.IO) {
             context.userPreferencesDataStore.edit { prefs ->
                 prefs[KEY_LIVE_REFRESH_SECONDS] = interval.seconds ?: -1
+            }
+        }
+    }
+
+    override suspend fun setAppLanguage(language: AppLanguage) {
+        AppLanguageState.current = language
+        withContext(Dispatchers.IO) {
+            context.userPreferencesDataStore.edit { prefs ->
+                prefs[KEY_APP_LANGUAGE] = language.code
             }
         }
     }
@@ -201,5 +216,6 @@ class DataStoreUserPreferencesRepository(
         private val KEY_AUTO_GTFS_WIFI_SYNC = booleanPreferencesKey("auto_gtfs_wifi_sync")
         private val KEY_LIVE_REFRESH_SECONDS = intPreferencesKey("live_refresh_seconds")
         private val KEY_CUSTOM_STATIONS = stringPreferencesKey("custom_stations_json")
+        private val KEY_APP_LANGUAGE = stringPreferencesKey("app_language")
     }
 }

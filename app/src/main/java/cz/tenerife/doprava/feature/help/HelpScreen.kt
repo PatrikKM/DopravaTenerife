@@ -47,9 +47,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
+import cz.tenerife.doprava.core.i18n.LocalToggleAppLanguage
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.model.DataSourceMode
 import cz.tenerife.doprava.core.ui.components.DataSourceBadge
 import cz.tenerife.doprava.core.ui.components.DelayStatusBadge
+import cz.tenerife.doprava.core.ui.components.LanguageFlagButton
 import cz.tenerife.doprava.core.ui.theme.BoardBackground
 import cz.tenerife.doprava.core.ui.theme.BoardBorder
 import cz.tenerife.doprava.core.ui.theme.BoardDivider
@@ -69,6 +73,9 @@ fun HelpScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val lang = LocalAppLanguage.current
+    val toggleLanguage = LocalToggleAppLanguage.current
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = BoardBackground,
@@ -88,7 +95,7 @@ fun HelpScreen(
                         IconButton(onClick = onBackClick) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = "Zpět",
+                                contentDescription = tr("Zpět", "Back"),
                                 tint = BoardTextPrimary
                             )
                         }
@@ -100,20 +107,28 @@ fun HelpScreen(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Nápověda",
+                                text = tr("Nápověda", "Help"),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = BoardTextPrimary,
                                 softWrap = true,
                                 maxLines = Int.MAX_VALUE
                             )
                             Text(
-                                text = "Průvodce aplikací Doprava Tenerife",
+                                text = tr(
+                                    "Průvodce aplikací Doprava Tenerife",
+                                    "Tenerife Transit user guide"
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = BoardTextSecondary,
                                 softWrap = true,
                                 maxLines = Int.MAX_VALUE
                             )
                         }
+                        LanguageFlagButton(
+                            language = lang,
+                            onToggleLanguage = toggleLanguage,
+                            modifier = Modifier.padding(end = 6.dp)
+                        )
                     }
                     HorizontalDivider(color = BoardBorder)
                 }
@@ -131,19 +146,31 @@ fun HelpScreen(
             item(key = "search_section") {
                 HelpSectionCard(
                     icon = Icons.Outlined.Search,
-                    title = "1. Vyhledávání zastávek a oba směry"
+                    title = tr(
+                        "1. Vyhledávání zastávek a oba směry",
+                        "1. Stop search & both directions"
+                    )
                 ) {
                     HelpBullet(
-                        label = "Chytré vyhledávání",
-                        description = "Na úvodní obrazovce napište název města, zastávky nebo kód TITSA. Vyhledávání ignoruje diakritiku i pořadí slov a toleruje vložená slova – například „Punta hidalgo“ najde zastávku PUNTA DEL HIDALGO."
+                        label = tr("Chytré vyhledávání", "Smart search"),
+                        description = tr(
+                            "Na úvodní obrazovce napište název města, zastávky nebo kód TITSA. Vyhledávání ignoruje diakritiku i pořadí slov a toleruje vložená slova – například „Punta hidalgo“ najde zastávku PUNTA DEL HIDALGO.",
+                            "Type a town, stop name, or TITSA code on the home screen. Search ignores accents and word order, matching across filler words — e.g. “Punta hidalgo” finds PUNTA DEL HIDALGO."
+                        )
                     )
                     HelpBullet(
-                        label = "Oba směry a nástupiště",
-                        description = "U běžných zastávek (např. San Andrés nebo Punta del Hidalgo) aplikace automaticky seskupuje odjezdy v obou směrech pod označením „Oba směry“ a rozlišuje jednotlivá nástupiště či označníky („Zast.“ / „Dársena“)."
+                        label = tr("Oba směry a nástupiště", "Both directions & platforms"),
+                        description = tr(
+                            "U běžných zastávek (např. San Andrés nebo Punta del Hidalgo) aplikace automaticky seskupuje odjezdy v obou směrech pod označením „Oba směry“ a rozlišuje jednotlivá nástupiště či označníky („Zast.“ / „Dársena“).",
+                            "For roadside stops (such as San Andrés or Punta del Hidalgo), opposite-direction poles are automatically grouped under “Both directions”, showing individual stop codes or bays (“Stop” / “Dársena”)."
+                        )
                     )
                     HelpBullet(
-                        label = "Vlastní zastávky a připnutí",
-                        description = "Zastávku z lokální databáze GTFS lze kdykoli uložit nebo připnout ikonou špendlíku v horní liště. Nepotřebnou vlastní stanici snadno odeberete v Nastavení."
+                        label = tr("Vlastní zastávky a připnutí", "Custom stops & pinning"),
+                        description = tr(
+                            "Zastávku z lokální databáze GTFS lze kdykoli uložit nebo připnout ikonou špendlíku v horní liště. Nepotřebnou vlastní stanici snadno odeberete v Nastavení.",
+                            "Save or pin any stop from the local GTFS database via the bookmark banner at the top bar. You can remove saved custom stations anytime in Settings."
+                        )
                     )
                 }
             }
@@ -151,10 +178,16 @@ fun HelpScreen(
             item(key = "board_live_section") {
                 HelpSectionCard(
                     icon = Icons.Outlined.Schedule,
-                    title = "2. Odjezdová tabule, živá data a zpoždění"
+                    title = tr(
+                        "2. Odjezdová tabule, živá data a zpoždění",
+                        "2. Departure board, live data & delays"
+                    )
                 ) {
                     Text(
-                        text = "Aplikace kombinuje oficiální jízdní řády GTFS uložené v telefonu (fungují i zcela offline) s živými odpočty přímo z webu TITSA bez nutnosti API klíčů.",
+                        text = tr(
+                            "Aplikace kombinuje oficiální jízdní řády GTFS uložené v telefonu (fungují i zcela offline) s živými odpočty přímo z webu TITSA bez nutnosti API klíčů.",
+                            "The app combines official GTFS timetables stored on your phone (working fully offline) with live countdowns fetched directly from TITSA without any API keys."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = BoardTextSecondary,
                         softWrap = true,
@@ -179,8 +212,11 @@ fun HelpScreen(
                         )
                     }
                     HelpBullet(
-                        label = "Význam odpočtů",
-                        description = "Zelený štítek znamená odjezd včas (±1 min), oranžový mírné zpoždění (+1 až +5 min) a červený výrazné zpoždění (nad +5 min). Pokud je telefon offline, zobrazuje se plánovaný čas podle GTFS jízdního řádu."
+                        label = tr("Význam odpočtů", "Delay indicator meanings"),
+                        description = tr(
+                            "Zelený štítek znamená odjezd včas (±1 min), oranžový mírné zpoždění (+1 až +5 min) a červený výrazné zpoždění (nad +5 min). Pokud je telefon offline, zobrazuje se plánovaný čas podle GTFS jízdního řádu.",
+                            "Green means on time (±1 min), amber indicates slight delay (+1 to +5 min), and red highlights major delays (over +5 min). When offline, scheduled GTFS timetable times are shown."
+                        )
                     )
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -209,8 +245,11 @@ fun HelpScreen(
                         )
                     }
                     HelpBullet(
-                        label = "Obnovení dat",
-                        description = "Tlačítko Obnovit stáhne pouze rychlé živé odpočty (automaticky každých 45 s podle nastavení). Samotný balík GTFS jízdních řádů stáhnete v menu ⋮ nebo v Nastavení (případně na pozadí přes Wi-Fi)."
+                        label = tr("Obnovení dat", "Refreshing data"),
+                        description = tr(
+                            "Tlačítko Obnovit stáhne pouze rychlé živé odpočty (automaticky každých 45 s podle nastavení). Samotný balík GTFS jízdních řádů stáhnete v menu ⋮ nebo v Nastavení (případně na pozadí přes Wi-Fi).",
+                            "The Refresh button fetches quick live countdowns only (automatically every 45 s per Settings). Download the full offline GTFS timetable bundle from the ⋮ menu or Settings (or weekly over Wi-Fi)."
+                        )
                     )
                 }
             }
@@ -218,19 +257,31 @@ fun HelpScreen(
             item(key = "detail_section") {
                 HelpSectionCard(
                     icon = Icons.Outlined.Route,
-                    title = "3. Detail spoje a 5 následujících odjezdů"
+                    title = tr(
+                        "3. Detail spoje a 5 následujících odjezdů",
+                        "3. Trip details & next 5 departures"
+                    )
                 ) {
                     HelpBullet(
-                        label = "Trasa spoje",
-                        description = "Po klepnutí na jakýkoli odjezd zobrazíte vertikální časovou osu všech zastávek od výchozí stanice až na konečnou, včetně nástupiště a celkové doby jízdy."
+                        label = tr("Trasa spoje", "Trip route"),
+                        description = tr(
+                            "Po klepnutí na jakýkoli odjezd zobrazíte vertikální časovou osu všech zastávek od výchozí stanice až na konečnou, včetně nástupiště a celkové doby jízdy.",
+                            "Tap any departure row to view the full vertical timeline of stops from your boarding station to the terminus, including platform bay and total travel time."
+                        )
                     )
                     HelpBullet(
-                        label = "Následujících 5 spojů",
-                        description = "Ve spodní části detailu najdete 5 nejbližších dalších odjezdů téže linky a směru. Klepnutím na některý z nich se plynule přepnete na jeho trasu bez hromadění historie – tlačítko Zpět vás vždy vrátí na tabuli."
+                        label = tr("Následujících 5 spojů", "Next 5 departures"),
+                        description = tr(
+                            "Ve spodní části detailu najdete 5 nejbližších dalších odjezdů téže linky a směru. Klepnutím na některý z nich se plynule přepnete na jeho trasu bez hromadění historie – tlačítko Zpět vás vždy vrátí na tabuli.",
+                            "At the bottom of the detail view are the next 5 departures for the same line and direction. Tap any of them to inspect its route without stacking history — Back always returns to the board."
+                        )
                     )
                     HelpBullet(
-                        label = "Noční spoje a „Zítra“",
-                        description = "Pozdní noční spoje (v GTFS nad 24:00) se automaticky formátují na běžný 24h čas a spoje následujícího dne jsou přehledně označeny štítkem „Zítra“."
+                        label = tr("Noční spoje a „Zítra“", "Overnight trips & “Tomorrow”"),
+                        description = tr(
+                            "Pozdní noční spoje (v GTFS nad 24:00) se automaticky formátují na běžný 24h čas a spoje následujícího dne jsou přehledně označeny štítkem „Zítra“.",
+                            "Late-night GTFS trips past 24:00 are formatted as standard 24-hour times, and next-day trips are clearly badged as “Tomorrow”."
+                        )
                     )
                 }
             }
@@ -238,10 +289,16 @@ fun HelpScreen(
             item(key = "lines_section") {
                 HelpSectionCard(
                     icon = Icons.Outlined.DirectionsBus,
-                    title = "4. TITSA linky – mapy na celou obrazovku a body (T)"
+                    title = tr(
+                        "4. TITSA linky – mapy na celou obrazovku a body (T)",
+                        "4. TITSA lines – full-screen maps & (T) hubs"
+                    )
                 ) {
                     Text(
-                        text = "Položka TITSA linky zobrazuje výhradně autobusovou síť ostrova (bez tramvajových linek). Klepnutím na schématický diagram ostrova nebo na mapu konkrétní linky se mapa otevře na celou obrazovku s podporou přiblížení prsty (pinch-to-zoom) a posouvání.",
+                        text = tr(
+                            "Položka TITSA linky zobrazuje výhradně autobusovou síť ostrova (bez tramvajových linek). Klepnutím na schématický diagram ostrova nebo na mapu konkrétní linky se mapa otevře na celou obrazovku s podporou přiblížení prsty (pinch-to-zoom) a posouvání.",
+                            "TITSA lines displays Tenerife's bus network exclusively (excluding trams). Tap the island diagram or any bus route to open a full-screen interactive map with pinch-to-zoom and panning."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = BoardTextSecondary,
                         softWrap = true,
@@ -279,7 +336,10 @@ fun HelpScreen(
                                     )
                                 }
                                 Text(
-                                    text = "Přestupní uzel (Transfer hub) – křížení více hlavních autobusových linek (např. Intercambiador Sta. Cruz, La Laguna, Tejina, Puerto de la Cruz, Costa Adeje).",
+                                    text = tr(
+                                        "Přestupní uzel (Transfer hub) – křížení více hlavních autobusových linek (např. Intercambiador Sta. Cruz, La Laguna, Tejina, Puerto de la Cruz, Costa Adeje).",
+                                        "Transfer hub (T) — major bus interchange connecting multiple trunk lines (e.g. Intercambiador Sta. Cruz, La Laguna, Tejina, Puerto de la Cruz, Costa Adeje)."
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = BoardTextPrimary,
                                     softWrap = true,
@@ -304,7 +364,10 @@ fun HelpScreen(
                                     )
                                 }
                                 Text(
-                                    text = "Běžná zastávka na trase (např. Tegueste, Valle de Guerra, Bajamar, Punta del Hidalgo).",
+                                    text = tr(
+                                        "Běžná zastávka na trase (např. Tegueste, Valle de Guerra, Bajamar, Punta del Hidalgo).",
+                                        "Regular stop along route (e.g. Tegueste, Valle de Guerra, Bajamar, Punta del Hidalgo)."
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = BoardTextSecondary,
                                     softWrap = true,
@@ -320,19 +383,37 @@ fun HelpScreen(
             item(key = "nearby_location_section") {
                 HelpSectionCard(
                     icon = Icons.Outlined.MyLocation,
-                    title = "Moje poloha a Demo režim"
+                    title = tr("5. Moje poloha a Demo režim", "5. My location & Demo mode")
                 ) {
                     HelpBullet(
-                        label = "3 nejbližší odjíždějící zastávky",
-                        description = "Pokud se nacházíte na Tenerife, tlačítko Moje poloha zobrazí 3 nejbližší zastávky, odkud skutečně odjíždějí autobusy, včetně vzdálenosti a odhadu chůze."
+                        label = tr(
+                            "3 nejbližší odjíždějící zastávky",
+                            "3 nearest departing stops"
+                        ),
+                        description = tr(
+                            "Pokud se nacházíte na Tenerife, tlačítko Moje poloha zobrazí 3 nejbližší zastávky, odkud skutečně odjíždějí autobusy, včetně vzdálenosti a odhadu chůze.",
+                            "When you are on Tenerife, My location lists the 3 nearest bus stops with active departing bus lines, showing walking distance and estimated walk time."
+                        )
                     )
                     HelpBullet(
-                        label = "Kam se dostanete + Google Mapy",
-                        description = "Po rozkliknutí zastávky uvidíte diagram dosažitelných tras, čísla linek a konečné zastávky. Tlačítko Trasa pěšky otevře navigaci v Google Mapách (bez placených API)."
+                        label = tr(
+                            "Kam se dostanete + Google Mapy",
+                            "Destinations + Google Maps walk"
+                        ),
+                        description = tr(
+                            "Po rozkliknutí zastávky uvidíte diagram dosažitelných tras, čísla linek a konečné zastávky. Tlačítko Trasa pěšky otevře navigaci v Google Mapách (bez placených API).",
+                            "Expand any stop to inspect its destination diagram, departing bus numbers, and routes. Tap Walk (Google Maps) to launch walking navigation without paid APIs."
+                        )
                     )
                     HelpBullet(
-                        label = "Demo mimo ostrov Tenerife",
-                        description = "Pokud jste mimo Tenerife (například v ČR), aplikace umožní spustit Demo, náhodně vybere místo na ostrově a předvede plnou funkčnost včetně pěší trasy."
+                        label = tr(
+                            "Demo mimo ostrov Tenerife",
+                            "Demo outside Tenerife"
+                        ),
+                        description = tr(
+                            "Pokud jste mimo Tenerife (například v ČR), aplikace umožní spustit Demo, náhodně vybere místo na ostrově a předvede plnou funkčnost včetně pěší trasy.",
+                            "When outside Tenerife (e.g. in the Czech Republic), launch Demo mode to pick a random island location and test all 3 nearest stops, diagrams, and Google Maps walking directions."
+                        )
                     )
                 }
             }
@@ -340,19 +421,34 @@ fun HelpScreen(
             item(key = "favorites_controls_section") {
                 HelpSectionCard(
                     icon = Icons.Outlined.Star,
-                    title = "5. Oblíbené linky, Zpět a Ukončit"
+                    title = tr(
+                        "6. Oblíbené linky, Zpět a Ukončit",
+                        "6. Favorite lines, Back & Exit"
+                    )
                 ) {
                     HelpBullet(
-                        label = "Hvězdička ★ a filtr „Jen oblíbené“",
-                        description = "Klepnutím na hvězdičku u spoje nebo v jeho detailu uložíte linku mezi oblíbené. Zapnutím filtru „Jen oblíbené“ na tabuli zobrazíte jen své vybrané linky (lze kombinovat s textovým hledáním)."
+                        label = tr(
+                            "Hvězdička ★ a filtr „Jen oblíbené“",
+                            "Star ★ & “Favorites only” filter"
+                        ),
+                        description = tr(
+                            "Klepnutím na hvězdičku u spoje nebo v jeho detailu uložíte linku mezi oblíbené. Zapnutím filtru „Jen oblíbené“ na tabuli zobrazíte jen své vybrané linky (lze kombinovat s textovým hledáním).",
+                            "Tap the star icon on any departure or detail card to save a favorite line. Toggle the “Favorites only” chip on the board to filter by favorites alongside text search."
+                        )
                     )
                     HelpBullet(
-                        label = "Tlačítko ← Zpět",
-                        description = "V horní liště odjezdové tabule vás vrátí na úvodní obrazovku vyhledávání bez zvolené stanice, odkud můžete ihned vyhledat jiný cíl."
+                        label = tr("Tlačítko ← Zpět", "← Back button"),
+                        description = tr(
+                            "V horní liště odjezdové tabule vás vrátí na úvodní obrazovku vyhledávání bez zvolené stanice, odkud můžete ihned vyhledat jiný cíl.",
+                            "In the top bar of a departure board, Back returns to the unselected home search screen so you can look up another stop."
+                        )
                     )
                     HelpBullet(
-                        label = "Tlačítko Ukončit",
-                        description = "V menu ⋮ v pravém horním rohu korektně ukončí běh aplikace a uvolní systémové prostředky."
+                        label = tr("Tlačítko Ukončit", "Exit button"),
+                        description = tr(
+                            "V horní liště i v menu ⋮ korektně ukončí běh aplikace a uvolní systémové prostředky.",
+                            "Available in the top bar and ⋮ menu to cleanly close and terminate the application."
+                        )
                     )
                 }
             }
@@ -360,11 +456,24 @@ fun HelpScreen(
             item(key = "timezone_version_section") {
                 HelpSectionCard(
                     icon = Icons.Outlined.Public,
-                    title = "6. Časové pásmo Atlantic/Canary a o aplikaci"
+                    title = tr(
+                        "7. Časové pásmo Atlantic/Canary a jazyk",
+                        "7. Atlantic/Canary timezone & language"
+                    )
                 ) {
                     HelpBullet(
-                        label = "Kanárský čas",
-                        description = "Veškeré plánované časy GTFS i živé předpokládané odjezdy se vždy zobrazují v časovém pásmu Kanárských ostrovů (Atlantic/Canary, o 1 hodinu méně než v ČR), i když jste ještě v České republice."
+                        label = tr("Kanárský čas", "Canary Islands local time"),
+                        description = tr(
+                            "Veškeré plánované časy GTFS i živé předpokládané odjezdy se vždy zobrazují v časovém pásmu Kanárských ostrovů (Atlantic/Canary, o 1 hodinu méně než v ČR), i když jste ještě v České republice.",
+                            "All scheduled GTFS times and live estimated departures always use the Canary Islands timezone (Atlantic/Canary, WET/WEST) regardless of your phone's timezone."
+                        )
+                    )
+                    HelpBullet(
+                        label = tr("Přepínání jazyka (CZ / EN)", "Language toggle (CZ / EN)"),
+                        description = tr(
+                            "Klepnutím na vlajku v horní liště libovolné obrazovky nebo v Nastavení okamžitě přepnete celou aplikaci mezi češtinou a angličtinou.",
+                            "Tap the flag switcher in any top bar or open Settings to switch the entire app between Czech and English immediately."
+                        )
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -378,7 +487,10 @@ fun HelpScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Doprava Tenerife • Verze 1.3.0 • Otevřený projekt bez placených API",
+                            text = tr(
+                                "Doprava Tenerife • Verze 1.4.0 • Otevřený projekt bez placených API",
+                                "Tenerife Transit • Version 1.4.0 • Open project with zero paid APIs"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = BoardTextMuted,
                             softWrap = true,

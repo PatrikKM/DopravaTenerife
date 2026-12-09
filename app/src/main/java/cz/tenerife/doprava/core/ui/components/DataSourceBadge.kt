@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
 import cz.tenerife.doprava.core.model.DataSourceMode
 import cz.tenerife.doprava.core.ui.theme.ModeLive
 import cz.tenerife.doprava.core.ui.theme.ModeLiveContainer
@@ -50,7 +51,7 @@ fun DataSourceBadge(
                 .background(foreground)
         )
         Text(
-            text = mode.displayLabel,
+            text = mode.localizedLabel(LocalAppLanguage.current),
             style = MaterialTheme.typography.labelSmall,
             color = foreground,
             maxLines = 1

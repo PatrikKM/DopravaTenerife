@@ -44,6 +44,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.DynamicTextLocalizer
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.model.RouteStop
 import cz.tenerife.doprava.core.model.StopRole
 import cz.tenerife.doprava.core.time.SystemCanaryClock
@@ -88,12 +91,12 @@ fun RouteTimelineSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Trasa spoje",
+                text = tr("Trasa spoje", "Trip route"),
                 style = MaterialTheme.typography.titleMedium,
                 color = BoardTextPrimary
             )
             Text(
-                text = "${forwardStops.size} zastávek",
+                text = tr("${forwardStops.size} zastávek", "${forwardStops.size} stops"),
                 style = MaterialTheme.typography.labelMedium,
                 color = BoardTextSecondary
             )
@@ -118,9 +121,15 @@ fun RouteTimelineSection(
                     ) {
                         Text(
                             text = if (showPrecedingStops) {
-                                "Skrýt předchozí úsek (${precedingStops.size} zastávek)"
+                                tr(
+                                    "Skrýt předchozí úsek (${precedingStops.size} zastávek)",
+                                    "Hide previous section (${precedingStops.size} stops)"
+                                )
                             } else {
-                                "Spoj přijíždí z ${precedingStops.first().name} (+${precedingStops.size} zast.)"
+                                tr(
+                                    "Spoj přijíždí z ${precedingStops.first().name} (+${precedingStops.size} zast.)",
+                                    "Arriving from ${precedingStops.first().name} (+${precedingStops.size} stops)"
+                                )
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = BoardTextSecondary,
@@ -292,11 +301,12 @@ private fun TimelineStopRow(
                 .weight(1f)
                 .padding(top = 4.dp, bottom = if (isLast) 2.dp else 14.dp)
         ) {
+            val lang = LocalAppLanguage.current
             if (isEndpoint) {
                 val roleLabel = if (stop.role == StopRole.ORIGIN) {
-                    "NÁSTUPNÍ STANICE"
+                    tr("NÁSTUPNÍ STANICE", "BOARDING STATION")
                 } else {
-                    "CÍLOVÁ STANICE"
+                    tr("CÍLOVÁ STANICE", "DESTINATION")
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -339,11 +349,11 @@ private fun TimelineStopRow(
 
             val metaParts = buildList {
                 if (isPreceding) {
-                    add("Předchozí zastávka")
+                    add(tr("Předchozí zastávka", "Previous stop"))
                 }
-                add("Zastávka ${stop.titsaStopCode}")
+                add(tr("Zastávka ${stop.titsaStopCode}", "Stop ${stop.titsaStopCode}"))
                 if (!isEndpoint && stop.platform != null) {
-                    add(stop.platform)
+                    add(DynamicTextLocalizer.localizePlatformLabel(stop.platform, lang))
                 }
                 if (stop.note != null) {
                     add(stop.note)

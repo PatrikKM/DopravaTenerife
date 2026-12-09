@@ -3,6 +3,8 @@ package cz.tenerife.doprava.feature.nearby
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import cz.tenerife.doprava.core.i18n.AppLanguageState
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.data.local.gtfs.GtfsDao
 import cz.tenerife.doprava.data.location.DeviceLocationProvider
 import cz.tenerife.doprava.data.location.GeoPoint
@@ -67,7 +69,11 @@ class NearbyStopsViewModel(
                     _uiState.update {
                         it.copy(
                             status = NearbyStopsStatus.Error(
-                                "Nepodařilo se získat aktuální GPS polohu. Můžete vyzkoušet náhodnou polohu na Tenerife v režimu Demo."
+                                tr(
+                                    AppLanguageState.current,
+                                    "Nepodařilo se získat aktuální GPS polohu. Můžete vyzkoušet náhodnou polohu na Tenerife v režimu Demo.",
+                                    "Could not obtain current GPS location. You can try a random Tenerife location in Demo mode."
+                                )
                             )
                         )
                     }
@@ -120,7 +126,11 @@ class NearbyStopsViewModel(
                 _uiState.update {
                     it.copy(
                         status = NearbyStopsStatus.Error(
-                            error.message ?: "Nepodařilo se připravit demo polohu na Tenerife."
+                            error.message ?: tr(
+                                AppLanguageState.current,
+                                "Nepodařilo se připravit demo polohu na Tenerife.",
+                                "Could not prepare demo location on Tenerife."
+                            )
                         )
                     )
                 }
@@ -221,7 +231,11 @@ class NearbyStopsViewModel(
             _uiState.update {
                 it.copy(
                     status = NearbyStopsStatus.Error(
-                        "V okolí zvolené polohy nebyly nalezeny žádné odjíždějící autobusové zastávky."
+                        tr(
+                            AppLanguageState.current,
+                            "V okolí zvolené polohy nebyly nalezeny žádné odjíždějící autobusové zastávky.",
+                            "No departing bus stops were found near the selected location."
+                        )
                     )
                 )
             }

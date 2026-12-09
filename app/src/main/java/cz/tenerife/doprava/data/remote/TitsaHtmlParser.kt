@@ -1,5 +1,7 @@
 package cz.tenerife.doprava.data.remote
 
+import cz.tenerife.doprava.core.i18n.AppLanguageState
+import cz.tenerife.doprava.core.i18n.tr
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
@@ -102,7 +104,7 @@ object TitsaHtmlParser {
             .filterIndexed { index, _ -> index != lineIndex && index != countdownIndex }
             .firstOrNull { !it.matches(Regex("""\d+""")) }
             .orEmpty()
-            .ifBlank { "Směr dle jízdního řádu" }
+            .ifBlank { tr(AppLanguageState.current, "Směr dle jízdního řádu", "Direction per timetable") }
 
         return LiveDepartureEstimate(
             lineNumber = lineNumber,
@@ -130,7 +132,7 @@ object TitsaHtmlParser {
             .replace(Regex("""\b(inminente|llegando|ahora)\b""", RegexOption.IGNORE_CASE), "")
             .replace(Regex("""[|\-–:]+"""), " ")
             .trim()
-            .ifBlank { "Směr dle jízdního řádu" }
+            .ifBlank { tr(AppLanguageState.current, "Směr dle jízdního řádu", "Direction per timetable") }
 
         return LiveDepartureEstimate(
             lineNumber = lineNumber,

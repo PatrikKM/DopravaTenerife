@@ -24,6 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.DynamicTextLocalizer
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.model.DelayStatus
 import cz.tenerife.doprava.core.model.DepartureDetail
 import cz.tenerife.doprava.core.time.SystemCanaryClock
@@ -58,12 +61,16 @@ fun DetailHeaderCard(
     modifier: Modifier = Modifier,
     headerActions: @Composable RowScope.() -> Unit = {}
 ) {
+    val lang = LocalAppLanguage.current
     val departure = detail.departure
     val scheduledText = detail.activeScheduledDeparture.format(SystemCanaryClock.TIME_FORMATTER)
     val estimatedText = detail.activeEstimatedDeparture.format(SystemCanaryClock.TIME_FORMATTER)
     val minutesUntil = detail.minutesUntilActiveDeparture(currentCanaryTime)
-    val countdownText = SystemCanaryClock.formatCountdown(minutesUntil)
-    val platformZone = detail.station.resolvePlatformZone(departure.platform)
+    val countdownText = SystemCanaryClock.formatCountdown(minutesUntil, lang)
+    val platformZone = DynamicTextLocalizer.localizePlatformZone(
+        detail.station.resolvePlatformZone(departure.platform),
+        lang
+    )
 
     val countdownColor = when (detail.activeDelayStatus) {
         DelayStatus.ON_TIME -> if (minutesUntil <= 5L) LedAmber else StatusOnTime
@@ -99,18 +106,23 @@ fun DetailHeaderCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    val localizedZone = departure.tariffZone?.let {
+                        DynamicTextLocalizer.localizeTagOrZone(it, lang)
+                    }
                     Text(
-                        text = departure.lineType.displayLabel +
-                            (departure.tariffZone?.let { " · $it" } ?: ""),
+                        text = departure.lineType.localizedLabel(lang) +
+                            (localizedZone?.let { " · $it" } ?: ""),
                         style = MaterialTheme.typography.labelMedium,
                         color = BoardTextSecondary,
                         softWrap = true,
                         maxLines = Int.MAX_VALUE
                     )
                     val activeBadge = when {
-                        detail.activeDayNote != null -> detail.activeDayNote to (ModeSimulation to ModeSimulationContainer)
+                        detail.activeDayNote != null ->
+                            (DynamicTextLocalizer.localizeDayNote(detail.activeDayNote, lang) ?: detail.activeDayNote) to
+                                (ModeSimulation to ModeSimulationContainer)
                         detail.isLastTripOfDay && detail.isShowingOriginalTrip ->
-                            "Poslední dnešní spoj" to (StatusSlightDelay to StatusSlightDelayContainer)
+                            tr("Poslední dnešní spoj", "Last trip today") to (StatusSlightDelay to StatusSlightDelayContainer)
                         else -> null
                     }
                     activeBadge?.let { (label, colors) ->
@@ -160,11 +172,15 @@ fun DetailHeaderCard(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 MetricBlock(
-                    label = "PLÁNOVANÝ ODJEZD",
+                    label = tr("PLÁNOVANÝ ODJEZD", "SCHEDULED"),
                     value = scheduledText
                 )
                 MetricBlock(
-                    label = if (detail.activeIsLiveTracked) "ŽIVĚ PŘEDPOKLÁDANÝ" else "DÁLE DLE ŘÁDU",
+                    label = if (detail.activeIsLiveTracked) {
+                        tr("ŽIVĚ PŘEDPOKLÁDANÝ", "LIVE ESTIMATED")
+                    } else {
+                        tr("DÁLE DLE ŘÁDU", "PER TIMETABLE")
+                    },
                     value = estimatedText,
                     valueColor = if (detail.activeIsLiveTracked && detail.activeDelayMinutes > 0) {
                         countdownColor
@@ -173,7 +189,7 @@ fun DetailHeaderCard(
                     }
                 )
                 MetricBlock(
-                    label = "ODPOČET",
+                    label = tr("ODPOČET", "COUNTDOWN"),
                     value = countdownText,
                     valueColor = countdownColor
                 )
@@ -185,9 +201,9 @@ fun DetailHeaderCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 InfoBox(
-                    label = "NÁSTUPIŠTĚ",
+                    label = tr("NÁSTUPIŠTĚ", "PLATFORM"),
                     value = buildString {
-                        append(detail.activePlatformLabel)
+                        append(DynamicTextLocalizer.localizePlatformLabel(detail.activePlatformLabel, lang))
                         if (platformZone != null) {
                             append(" ($platformZone)")
                         }
@@ -195,7 +211,7 @@ fun DetailHeaderCard(
                     modifier = Modifier.align(Alignment.CenterVertically)
                 )
                 InfoBox(
-                    label = "DOBA JÍZDY",
+                    label = tr("DOBA JÍZDY", "TRAVEL TIME"),
                     value = "${detail.activeTravelDurationMinutes} min",
                     modifier = Modifier.align(Alignment.CenterVertically)
                 )
@@ -211,7 +227,7 @@ fun DetailHeaderCard(
                     DepartureTagsRow(tags = departure.tags)
                     departure.operatorNote?.let { note ->
                         Text(
-                            text = note,
+                            text = DynamicTextLocalizer.localizeTagOrZone(note, lang),
                             style = MaterialTheme.typography.bodyMedium,
                             color = BoardTextSecondary
                         )

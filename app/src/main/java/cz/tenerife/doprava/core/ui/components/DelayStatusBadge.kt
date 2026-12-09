@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.model.DelayStatus
 import cz.tenerife.doprava.core.ui.theme.BoardBorder
 import cz.tenerife.doprava.core.ui.theme.BoardMonoStyles
@@ -42,7 +44,7 @@ fun DelayStatusBadge(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Jízdní řád",
+                text = tr("Jízdní řád", "Timetable"),
                 style = BoardMonoStyles.platformNumber,
                 color = BoardTextSecondary,
                 maxLines = 1
@@ -74,7 +76,7 @@ fun DelayStatusBadge(
                 .background(foreground)
         )
         Text(
-            text = status.formatLabel(delayMinutes),
+            text = status.formatLabel(delayMinutes, LocalAppLanguage.current),
             style = BoardMonoStyles.platformNumber,
             color = foreground,
             maxLines = 1

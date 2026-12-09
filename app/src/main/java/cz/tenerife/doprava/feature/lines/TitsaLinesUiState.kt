@@ -1,8 +1,16 @@
 package cz.tenerife.doprava.feature.lines
 
+import cz.tenerife.doprava.core.i18n.AppLanguage
+import cz.tenerife.doprava.core.i18n.tr
+
 enum class TitsaLinesTab(val label: String) {
     ISLAND_DIAGRAM("Diagram ostrova"),
-    ROUTE_LIST("Seznam linek")
+    ROUTE_LIST("Seznam linek");
+
+    fun localizedLabel(lang: AppLanguage = AppLanguage.CS): String = when (this) {
+        ISLAND_DIAGRAM -> tr(lang, "Diagram ostrova", "Island diagram")
+        ROUTE_LIST -> tr(lang, "Seznam linek", "Line directory")
+    }
 }
 
 data class TitsaLinesUiState(

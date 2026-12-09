@@ -1,5 +1,7 @@
 package cz.tenerife.doprava.feature.nearby
 
+import cz.tenerife.doprava.core.i18n.AppLanguageState
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.data.gtfs.GtfsTimeParser
 import cz.tenerife.doprava.data.gtfs.StopGroupingHelper
 import cz.tenerife.doprava.data.local.gtfs.GtfsDao
@@ -346,7 +348,7 @@ class NearbyStopsRepository(
             val diagramStops = mapToDiagramStops(stopRows)
             val destination = spec.tripHeadsign?.trim()?.takeIf { it.isNotEmpty() }
                 ?: diagramStops.lastOrNull()?.name
-                ?: spec.routeLongName.ifBlank { "Cílová zastávka" }
+                ?: spec.routeLongName.ifBlank { tr(AppLanguageState.current, "Cílová zastávka", "Destination stop") }
 
             val firstSec = stopRows.first().departureSeconds
             val lastSec = stopRows.last().arrivalSeconds
@@ -363,7 +365,9 @@ class NearbyStopsRepository(
                     key = "${spec.routeId}_${spec.directionId ?: "d"}_${results.size}",
                     routeId = spec.routeId,
                     shortName = short,
-                    longName = spec.routeLongName.trim().ifEmpty { "Linka $short" },
+                    longName = spec.routeLongName.trim().ifEmpty {
+                        "${tr(AppLanguageState.current, "Linka", "Line")} $short"
+                    },
                     colorHex = colorHex,
                     destinationName = destination,
                     estimatedMinutes = durationMin,

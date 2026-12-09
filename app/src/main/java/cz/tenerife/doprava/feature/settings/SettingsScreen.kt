@@ -52,8 +52,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cz.tenerife.doprava.core.i18n.AppLanguageState
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
+import cz.tenerife.doprava.core.i18n.LocalSetAppLanguage
+import cz.tenerife.doprava.core.i18n.LocalToggleAppLanguage
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.model.LiveRefreshInterval
 import cz.tenerife.doprava.core.model.StationConfig
+import cz.tenerife.doprava.core.ui.components.LanguageFlagButton
+import cz.tenerife.doprava.core.ui.components.LanguageSelectorRow
 import cz.tenerife.doprava.core.ui.theme.BoardBackground
 import cz.tenerife.doprava.core.ui.theme.BoardBorder
 import cz.tenerife.doprava.core.ui.theme.BoardDivider
@@ -81,7 +88,7 @@ fun SettingsRoute(
         viewModel.errorEvents.collectLatest { message ->
             val result = snackbarHostState.showSnackbar(
                 message = message,
-                actionLabel = "Opakovat",
+                actionLabel = tr(AppLanguageState.current, "Opakovat", "Retry"),
                 duration = SnackbarDuration.Long
             )
             if (result == SnackbarResult.ActionPerformed) {
@@ -115,6 +122,9 @@ fun SettingsScreen(
     onRemoveCustomStation: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val lang = LocalAppLanguage.current
+    val toggleLanguage = LocalToggleAppLanguage.current
+    val setLanguage = LocalSetAppLanguage.current
     val isSyncing = uiState.gtfsSyncState is GtfsSyncState.Downloading ||
         uiState.gtfsSyncState is GtfsSyncState.Importing
 
@@ -138,7 +148,7 @@ fun SettingsScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            text = "Nastavení",
+                            text = tr("Nastavení", "Settings"),
                             style = MaterialTheme.typography.titleLarge,
                             color = BoardTextPrimary
                         )
@@ -147,10 +157,17 @@ fun SettingsScreen(
                         IconButton(onClick = onBackClick) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = "Zpět na tabuli",
+                                contentDescription = tr("Zpět na tabuli", "Back to board"),
                                 tint = BoardTextPrimary
                             )
                         }
+                    },
+                    actions = {
+                        LanguageFlagButton(
+                            language = lang,
+                            onToggleLanguage = toggleLanguage,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = BoardSurface,
@@ -171,11 +188,32 @@ fun SettingsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            item(key = "language_card") {
+                SettingsSectionCard(title = tr("Jazyk aplikace", "App language")) {
+                    Text(
+                        text = tr(
+                            "Přepněte jazyk celé aplikace okamžitě klepnutím na vlajku.",
+                            "Switch the entire app language immediately by tapping a flag."
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BoardTextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    LanguageSelectorRow(
+                        language = lang,
+                        onSelectLanguage = setLanguage
+                    )
+                }
+            }
+
             item(key = "gtfs_card") {
-                SettingsSectionCard(title = "Databáze jízdních řádů (GTFS)") {
+                SettingsSectionCard(title = tr("Databáze jízdních řádů (GTFS)", "Timetable database (GTFS)")) {
                     if (uiState.hasGtfsData) {
                         Text(
-                            text = "Naposledy aktualizováno: ${uiState.gtfsLastUpdatedFormatted ?: "—"}",
+                            text = tr(
+                                "Naposledy aktualizováno: ${uiState.gtfsLastUpdatedFormatted ?: "—"}",
+                                "Last updated: ${uiState.gtfsLastUpdatedFormatted ?: "—"}"
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = BoardTextPrimary
                         )
@@ -185,24 +223,27 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             StatBox(
-                                label = "ZASTÁVKY",
+                                label = tr("ZASTÁVKY", "STOPS"),
                                 value = uiState.stopsCount.toString(),
                                 modifier = Modifier.weight(1f)
                             )
                             StatBox(
-                                label = "LINKY",
+                                label = tr("LINKY", "LINES"),
                                 value = uiState.routesCount.toString(),
                                 modifier = Modifier.weight(1f)
                             )
                             StatBox(
-                                label = "SPOJE",
+                                label = tr("SPOJE", "TRIPS"),
                                 value = uiState.tripsCount.toString(),
                                 modifier = Modifier.weight(1f)
                             )
                         }
                     } else {
                         Text(
-                            text = "Lokální GTFS databáze zatím neobsahuje žádná data TITSA.",
+                            text = tr(
+                                "Lokální GTFS databáze zatím neobsahuje žádná data TITSA.",
+                                "The local GTFS database does not contain any TITSA data yet."
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = BoardTextSecondary
                         )
@@ -212,9 +253,15 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                         val progressText = when (val s = uiState.gtfsSyncState) {
                             is GtfsSyncState.Downloading -> s.progressPercent?.let {
-                                "Stahování jízdních řádů TITSA… $it %"
-                            } ?: "Stahování jízdních řádů TITSA…"
-                            is GtfsSyncState.Importing -> "${s.stageLabel} (${s.processedRows} řádků)"
+                                tr(
+                                    "Stahování jízdních řádů TITSA… $it %",
+                                    "Downloading TITSA timetables… $it %"
+                                )
+                            } ?: tr("Stahování jízdních řádů TITSA…", "Downloading TITSA timetables…")
+                            is GtfsSyncState.Importing -> {
+                                val rowsWord = tr("řádků", "rows")
+                                "${s.stageLabel} (${s.processedRows} $rowsWord)"
+                            }
                             GtfsSyncState.Idle, is GtfsSyncState.Success, is GtfsSyncState.Error -> ""
                         }
                         Text(
@@ -246,7 +293,11 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                         Text(
-                            text = if (isSyncing) "Probíhá aktualizace…" else "Aktualizovat jízdní řády nyní",
+                            text = if (isSyncing) {
+                                tr("Probíhá aktualizace…", "Updating…")
+                            } else {
+                                tr("Aktualizovat jízdní řády nyní", "Update timetables now")
+                            },
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
@@ -254,7 +305,7 @@ fun SettingsScreen(
             }
 
             item(key = "background_sync_card") {
-                SettingsSectionCard(title = "Automatická aktualizace GTFS") {
+                SettingsSectionCard(title = tr("Automatická aktualizace GTFS", "Automatic GTFS update")) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -266,13 +317,16 @@ fun SettingsScreen(
                                 .padding(end = 12.dp)
                         ) {
                             Text(
-                                text = "Aktualizovat na pozadí přes Wi-Fi",
+                                text = tr("Aktualizovat na pozadí přes Wi-Fi", "Update in background over Wi-Fi"),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = BoardTextPrimary
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Jednou za 7 dní při připojení k neomezené Wi-Fi a dostatečné baterii.",
+                                text = tr(
+                                    "Jednou za 7 dní při připojení k neomezené Wi-Fi a dostatečné baterii.",
+                                    "Once every 7 days when on unmetered Wi-Fi with sufficient battery."
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = BoardTextSecondary
                             )
@@ -292,9 +346,12 @@ fun SettingsScreen(
             }
 
             item(key = "live_interval_card") {
-                SettingsSectionCard(title = "Interval obnovování živých odjezdů") {
+                SettingsSectionCard(title = tr("Interval obnovování živých odjezdů", "Live departure refresh interval")) {
                     Text(
-                        text = "Určuje, jak často se při zobrazené tabuli stahují aktuální odpočty z webu TITSA.",
+                        text = tr(
+                            "Určuje, jak často se při zobrazené tabuli stahují aktuální odpočty z webu TITSA.",
+                            "Controls how often live countdowns are fetched from TITSA while viewing a station board."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = BoardTextSecondary
                     )
@@ -310,7 +367,7 @@ fun SettingsScreen(
                                 onClick = { onSelectLiveInterval(interval) },
                                 label = {
                                     Text(
-                                        text = interval.label,
+                                        text = interval.localizedLabel(lang),
                                         style = BoardMonoStyles.platformNumber
                                     )
                                 },
@@ -333,10 +390,13 @@ fun SettingsScreen(
             }
 
             item(key = "custom_stations_card") {
-                SettingsSectionCard(title = "Vlastní přidané stanice") {
+                SettingsSectionCard(title = tr("Vlastní přidané stanice", "Custom added stations")) {
                     if (uiState.customStations.isEmpty()) {
                         Text(
-                            text = "Zatím jste nepřidali žádnou vlastní zastávku. Přidat ji můžete v přepínači stanic na odjezdové tabuli.",
+                            text = tr(
+                                "Zatím jste nepřidali žádnou vlastní zastávku. Přidat ji můžete v přepínači stanic na odjezdové tabuli.",
+                                "You have not added any custom stops yet. Add one from the search screen or station switcher."
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = BoardTextSecondary
                         )
@@ -442,7 +502,10 @@ private fun CustomStationRow(
         IconButton(onClick = onRemoveClick) {
             Icon(
                 imageVector = Icons.Outlined.DeleteOutline,
-                contentDescription = "Odebrat stanici ${station.stationName}",
+                contentDescription = tr(
+                    "Odebrat stanici ${station.stationName}",
+                    "Remove station ${station.stationName}"
+                ),
                 tint = StatusMajorDelay
             )
         }

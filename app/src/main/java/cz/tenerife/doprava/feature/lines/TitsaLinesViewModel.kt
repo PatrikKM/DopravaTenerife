@@ -3,6 +3,8 @@ package cz.tenerife.doprava.feature.lines
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import cz.tenerife.doprava.core.i18n.AppLanguageState
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.data.gtfs.GtfsTimeParser
 import cz.tenerife.doprava.data.local.gtfs.GtfsDao
 import kotlinx.coroutines.CoroutineScope
@@ -43,7 +45,9 @@ class TitsaLinesViewModel(
                         BusRouteSummary(
                             routeId = route.routeId,
                             shortName = short,
-                            longName = route.routeLongName.trim().ifEmpty { "Linka $short" },
+                            longName = route.routeLongName.trim().ifEmpty {
+                                "${tr(AppLanguageState.current, "Linka", "Line")} $short"
+                            },
                             colorHex = GtfsTimeParser.parseRouteColor(route.routeColor, short),
                             fromGtfs = true
                         )

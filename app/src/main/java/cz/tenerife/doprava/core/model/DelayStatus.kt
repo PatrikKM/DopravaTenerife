@@ -1,5 +1,8 @@
 package cz.tenerife.doprava.core.model
 
+import cz.tenerife.doprava.core.i18n.AppLanguage
+import cz.tenerife.doprava.core.i18n.tr
+
 /**
  * Standardized punctuality classification matching real-time station departure boards:
  * - ON_TIME: 0 min (or early)
@@ -11,9 +14,9 @@ enum class DelayStatus {
     SLIGHT_DELAY,
     MAJOR_DELAY;
 
-    fun formatLabel(delayMinutes: Int): String {
+    fun formatLabel(delayMinutes: Int, lang: AppLanguage = AppLanguage.CS): String {
         return when (this) {
-            ON_TIME -> "Včas"
+            ON_TIME -> tr(lang, "Včas", "On time")
             SLIGHT_DELAY, MAJOR_DELAY -> "+$delayMinutes min"
         }
     }

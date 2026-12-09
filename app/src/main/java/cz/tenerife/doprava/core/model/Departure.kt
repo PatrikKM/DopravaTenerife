@@ -1,5 +1,7 @@
 package cz.tenerife.doprava.core.model
 
+import cz.tenerife.doprava.core.i18n.AppLanguage
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.time.SystemCanaryClock
 import java.time.ZonedDateTime
 
@@ -8,7 +10,15 @@ enum class LineType(val displayLabel: String) {
     METROPOLITAN("Metropolitní"),
     INTERURBAN("Meziměstská"),
     EXPRESS("Express"),
-    AIRPORT("Letištní")
+    AIRPORT("Letištní");
+
+    fun localizedLabel(lang: AppLanguage = AppLanguage.CS): String = when (this) {
+        URBAN -> tr(lang, "Městská", "Urban")
+        METROPOLITAN -> tr(lang, "Metropolitní", "Metropolitan")
+        INTERURBAN -> tr(lang, "Meziměstská", "Interurban")
+        EXPRESS -> "Express"
+        AIRPORT -> tr(lang, "Letištní", "Airport")
+    }
 }
 
 /**

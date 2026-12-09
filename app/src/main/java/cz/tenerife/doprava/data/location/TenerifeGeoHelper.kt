@@ -1,5 +1,6 @@
 package cz.tenerife.doprava.data.location
 
+import cz.tenerife.doprava.core.i18n.AppLanguage
 import cz.tenerife.doprava.data.gtfs.StopGroupingHelper
 import java.util.Locale
 import kotlin.math.cos
@@ -51,12 +52,16 @@ object TenerifeGeoHelper {
             .coerceAtLeast(1)
     }
 
-    fun formatDistance(distanceMeters: Double): String {
+    fun formatDistance(
+        distanceMeters: Double,
+        lang: AppLanguage = AppLanguage.CS
+    ): String {
         return if (distanceMeters < 1000.0) {
             "${distanceMeters.roundToInt()} m"
         } else {
             val km = distanceMeters / 1000.0
-            String.format(Locale.US, "%.1f km", km).replace('.', ',')
+            val formatted = String.format(Locale.US, "%.1f km", km)
+            if (lang == AppLanguage.CS) formatted.replace('.', ',') else formatted
         }
     }
 

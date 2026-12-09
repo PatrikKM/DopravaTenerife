@@ -1,5 +1,7 @@
 package cz.tenerife.doprava.data.remote
 
+import cz.tenerife.doprava.core.i18n.AppLanguageState
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.model.StationConfig
 import cz.tenerife.doprava.core.time.CanaryClock
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +24,13 @@ class TitsaLiveScraper(
             val stopIds = station.titsaStopIds.filter { it.isNotBlank() }
             if (stopIds.isEmpty()) {
                 return@withContext Result.failure(
-                    IllegalArgumentException("Stanice ${station.stationName} nemá přiřazené TITSA stop ID.")
+                    IllegalArgumentException(
+                        tr(
+                            AppLanguageState.current,
+                            "Stanice ${station.stationName} nemá přiřazené TITSA stop ID.",
+                            "Station ${station.stationName} has no assigned TITSA stop ID."
+                        )
+                    )
                 )
             }
 
@@ -78,7 +86,9 @@ class TitsaLiveScraper(
                 )
             } else {
                 Result.failure(
-                    lastError ?: IOException("Web TITSA nevrátil žádná živá data.")
+                    lastError ?: IOException(
+                        tr(AppLanguageState.current, "Web TITSA nevrátil žádná živá data.", "TITSA website returned no live data.")
+                    )
                 )
             }
         }

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.ui.theme.BoardBorder
 import cz.tenerife.doprava.core.ui.theme.BoardSurface
 import cz.tenerife.doprava.core.ui.theme.BoardTextMuted
@@ -43,7 +44,10 @@ fun DepartureSearchBar(
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = BoardTextPrimary),
         placeholder = {
             Text(
-                text = "Hledat linku nebo cíl (např. 014, La Laguna)…",
+                text = tr(
+                    "Hledat linku nebo cíl (např. 014, La Laguna)…",
+                    "Search line or destination (e.g. 014, La Laguna)…"
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = BoardTextMuted
             )
@@ -60,7 +64,7 @@ fun DepartureSearchBar(
                 IconButton(onClick = onClearClick) {
                     Icon(
                         imageVector = Icons.Outlined.Clear,
-                        contentDescription = "Vymazat filtr",
+                        contentDescription = tr("Vymazat filtr", "Clear filter"),
                         tint = BoardTextSecondary
                     )
                 }

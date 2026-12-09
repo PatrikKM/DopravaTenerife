@@ -3,6 +3,8 @@ package cz.tenerife.doprava.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import cz.tenerife.doprava.core.i18n.AppLanguageState
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.model.AppSettings
 import cz.tenerife.doprava.core.model.LiveRefreshInterval
 import cz.tenerife.doprava.core.time.CanaryClock
@@ -77,7 +79,11 @@ class SettingsViewModel(
                 val message = if (syncState is GtfsSyncState.Error) {
                     syncState.message
                 } else {
-                    "Nepodařilo se aktualizovat jízdní řády TITSA."
+                    tr(
+                        AppLanguageState.current,
+                        "Nepodařilo se aktualizovat jízdní řády TITSA.",
+                        "Failed to update TITSA timetables."
+                    )
                 }
                 _errorEvents.emit(message)
             }

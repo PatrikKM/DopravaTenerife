@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.ui.theme.BoardBackground
 import cz.tenerife.doprava.core.ui.theme.BoardBorder
 import cz.tenerife.doprava.core.ui.theme.BoardSurface
@@ -381,12 +382,15 @@ fun IslandTransitDiagram(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.OpenInFull,
-                        contentDescription = "Otevřít mapu na celou obrazovku",
+                        contentDescription = tr(
+                            "Otevřít mapu na celou obrazovku",
+                            "Open map in full screen"
+                        ),
                         tint = LedAmber,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Celá obrazovka",
+                        text = tr("Celá obrazovka", "Full screen"),
                         style = MaterialTheme.typography.labelMedium,
                         color = LedAmber,
                         maxLines = 1,
@@ -411,7 +415,7 @@ fun IslandTransitDiagram(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
-                        contentDescription = "Přiblížit",
+                        contentDescription = tr("Přiblížit", "Zoom in"),
                         tint = BoardTextPrimary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -429,7 +433,7 @@ fun IslandTransitDiagram(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Remove,
-                        contentDescription = "Oddálit",
+                        contentDescription = tr("Oddálit", "Zoom out"),
                         tint = BoardTextPrimary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -444,7 +448,7 @@ fun IslandTransitDiagram(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.RestartAlt,
-                            contentDescription = "Obnovit pohled",
+                            contentDescription = tr("Obnovit pohled", "Reset view"),
                             tint = LedAmber,
                             modifier = Modifier.size(18.dp)
                         )
@@ -454,7 +458,10 @@ fun IslandTransitDiagram(
 
             // Gesture hint pill in bottom-left corner
             Text(
-                text = "Přiblížit prsty · Klepněte na bod",
+                text = tr(
+                    "Přiblížit prsty · Klepněte na bod",
+                    "Pinch to zoom · Tap a stop"
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = BoardTextSecondary,
                 modifier = Modifier

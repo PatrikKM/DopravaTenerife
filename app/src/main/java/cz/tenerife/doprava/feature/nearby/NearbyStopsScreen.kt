@@ -77,6 +77,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cz.tenerife.doprava.core.i18n.AppLanguage
+import cz.tenerife.doprava.core.i18n.AppLanguageState
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
+import cz.tenerife.doprava.core.i18n.LocalToggleAppLanguage
+import cz.tenerife.doprava.core.i18n.tr
+import cz.tenerife.doprava.core.ui.components.LanguageFlagButton
 import cz.tenerife.doprava.core.ui.components.LineNumberBadge
 import cz.tenerife.doprava.core.ui.theme.BoardBackground
 import cz.tenerife.doprava.core.ui.theme.BoardBorder
@@ -152,7 +158,13 @@ fun NearbyStopsRoute(
                 )
             }.onFailure {
                 coroutineScope.launch {
-                    snackbarHostState.showSnackbar("Nastavení polohy nelze otevřít na tomto zařízení.")
+                    snackbarHostState.showSnackbar(
+                        tr(
+                            AppLanguageState.current,
+                            "Nastavení polohy nelze otevřít na tomto zařízení.",
+                            "Location settings cannot be opened on this device."
+                        )
+                    )
                 }
             }
         },
@@ -171,7 +183,13 @@ fun NearbyStopsRoute(
             )
             if (!launched) {
                 coroutineScope.launch {
-                    snackbarHostState.showSnackbar("Na zařízení chybí aplikace Google Mapy ani prohlížeč.")
+                    snackbarHostState.showSnackbar(
+                        tr(
+                            AppLanguageState.current,
+                            "Na zařízení chybí aplikace Google Mapy ani prohlížeč.",
+                            "Google Maps and a web browser are missing on this device."
+                        )
+                    )
                 }
             }
         },
@@ -221,7 +239,7 @@ fun NearbyStopsScreen(
                         IconButton(onClick = onBackClick) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = "Zpět",
+                                contentDescription = tr("Zpět", "Back"),
                                 tint = BoardTextPrimary
                             )
                         }
@@ -233,20 +251,28 @@ fun NearbyStopsScreen(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Moje poloha",
+                                text = tr("Moje poloha", "My location"),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = BoardTextPrimary,
                                 softWrap = true,
                                 maxLines = Int.MAX_VALUE
                             )
                             Text(
-                                text = "3 nejbližší odjíždějící zastávky na Tenerife",
+                                text = tr(
+                                    "3 nejbližší odjíždějící zastávky na Tenerife",
+                                    "3 nearest departing bus stops on Tenerife"
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = BoardTextSecondary,
                                 softWrap = true,
                                 maxLines = Int.MAX_VALUE
                             )
                         }
+                        LanguageFlagButton(
+                            language = LocalAppLanguage.current,
+                            onToggleLanguage = LocalToggleAppLanguage.current,
+                            modifier = Modifier.padding(end = 6.dp)
+                        )
                     }
                     HorizontalDivider(color = BoardBorder)
                 }
@@ -264,11 +290,20 @@ fun NearbyStopsScreen(
                     NearbyActionPromptCard(
                         icon = Icons.Outlined.MyLocation,
                         iconTint = LedAmber,
-                        title = "Najít nejbližší autobusové zastávky",
-                        message = "Zjistíme vaši aktuální polohu bez použití externích placených API. Pokud jste na Tenerife, ukážeme 3 nejbližší odjíždějící zastávky, jejich linky, diagram spojení i pěší trasu v Google Mapách. Mimo ostrov můžete vyzkoušet režim Demo s náhodnou polohou na Tenerife.",
-                        primaryActionText = "Zjistit moji polohu",
+                        title = tr(
+                            "Najít nejbližší autobusové zastávky",
+                            "Find nearest bus stops"
+                        ),
+                        message = tr(
+                            "Zjistíme vaši aktuální polohu bez použití externích placených API. Pokud jste na Tenerife, ukážeme 3 nejbližší odjíždějící zastávky, jejich linky, diagram spojení i pěší trasu v Google Mapách. Mimo ostrov můžete vyzkoušet režim Demo s náhodnou polohou na Tenerife.",
+                            "We detect your location without any paid APIs. If you are on Tenerife, you will see the 3 nearest departing bus stops, their lines, a reachability diagram, and walking directions in Google Maps. Outside Tenerife, try Demo mode with a random island location."
+                        ),
+                        primaryActionText = tr("Zjistit moji polohu", "Find my location"),
                         onPrimaryAction = onLocateClick,
-                        secondaryActionText = "Spustit Demo (náhodná poloha na Tenerife)",
+                        secondaryActionText = tr(
+                            "Spustit Demo (náhodná poloha na Tenerife)",
+                            "Start Demo (random location on Tenerife)"
+                        ),
                         onSecondaryAction = onStartDemoClick
                     )
                 }
@@ -284,7 +319,10 @@ fun NearbyStopsScreen(
                         CircularProgressIndicator(color = LedAmber)
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Zjišťuji polohu a hledám 3 nejbližší autobusové zastávky…",
+                            text = tr(
+                                "Zjišťuji polohu a hledám 3 nejbližší autobusové zastávky…",
+                                "Detecting location and finding the 3 nearest bus stops…"
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             color = BoardTextPrimary,
                             softWrap = true,
@@ -297,11 +335,23 @@ fun NearbyStopsScreen(
                     NearbyActionPromptCard(
                         icon = Icons.Outlined.MyLocation,
                         iconTint = LedAmber,
-                        title = "Oprávnění k poloze není uděleno",
-                        message = "Pro určení nejbližších zastávek podle vaší reálné GPS polohy povolte přístup k poloze. Nebo rovnou vyzkoušejte Demo režim s náhodnou polohou na Tenerife.",
-                        primaryActionText = "Povolit polohu a zjistit",
+                        title = tr(
+                            "Oprávnění k poloze není uděleno",
+                            "Location permission not granted"
+                        ),
+                        message = tr(
+                            "Pro určení nejbližších zastávek podle vaší reálné GPS polohy povolte přístup k poloze. Nebo rovnou vyzkoušejte Demo režim s náhodnou polohou na Tenerife.",
+                            "Grant location access to find the nearest stops from your real GPS position, or launch Demo mode with a random Tenerife location."
+                        ),
+                        primaryActionText = tr(
+                            "Povolit polohu a zjistit",
+                            "Allow location & locate"
+                        ),
                         onPrimaryAction = onLocateClick,
-                        secondaryActionText = "Spustit Demo na Tenerife",
+                        secondaryActionText = tr(
+                            "Spustit Demo na Tenerife",
+                            "Start Demo on Tenerife"
+                        ),
                         onSecondaryAction = onStartDemoClick
                     )
                 }
@@ -310,13 +360,28 @@ fun NearbyStopsScreen(
                     NearbyActionPromptCard(
                         icon = Icons.Outlined.LocationOff,
                         iconTint = LedAmber,
-                        title = "Polohové služby (GPS) jsou vypnuté",
-                        message = "Zapněte polohu v nastavení telefonu, nebo si funkci prohlédněte hned v režimu Demo na náhodném místě na Tenerife.",
-                        primaryActionText = "Otevřít nastavení polohy",
+                        title = tr(
+                            "Polohové služby (GPS) jsou vypnuté",
+                            "Location services (GPS) are turned off"
+                        ),
+                        message = tr(
+                            "Zapněte polohu v nastavení telefonu, nebo si funkci prohlédněte hned v režimu Demo na náhodném místě na Tenerife.",
+                            "Turn on location in your phone settings, or preview the feature right away in Demo mode at a random Tenerife location."
+                        ),
+                        primaryActionText = tr(
+                            "Otevřít nastavení polohy",
+                            "Open location settings"
+                        ),
                         onPrimaryAction = onOpenDeviceLocationSettings,
-                        secondaryActionText = "Spustit Demo na Tenerife",
+                        secondaryActionText = tr(
+                            "Spustit Demo na Tenerife",
+                            "Start Demo on Tenerife"
+                        ),
                         onSecondaryAction = onStartDemoClick,
-                        tertiaryActionText = "Zkusit polohu znovu",
+                        tertiaryActionText = tr(
+                            "Zkusit polohu znovu",
+                            "Try location again"
+                        ),
                         onTertiaryAction = onLocateClick
                     )
                 }
@@ -327,11 +392,23 @@ fun NearbyStopsScreen(
                     NearbyActionPromptCard(
                         icon = Icons.Outlined.Public,
                         iconTint = LedAmber,
-                        title = "Nejste na ostrově Tenerife",
-                        message = "Vaše aktuální poloha ($latStr, $lonStr) je přibližně ${status.distanceToTenerifeKm} km od Tenerife.\n\nPro prohlédnutí a vyzkoušení aplikace spusťte Demo – vybereme náhodné místo na Tenerife a zobrazíme 3 nejbližší zastávky, diagram tras i pěší trasu.",
-                        primaryActionText = "Spustit Demo (náhodná poloha na Tenerife)",
+                        title = tr(
+                            "Nejste na ostrově Tenerife",
+                            "You are not on Tenerife"
+                        ),
+                        message = tr(
+                            "Vaše aktuální poloha ($latStr, $lonStr) je přibližně ${status.distanceToTenerifeKm} km od Tenerife.\n\nPro prohlédnutí a vyzkoušení aplikace spusťte Demo – vybereme náhodné místo na Tenerife a zobrazíme 3 nejbližší zastávky, diagram tras i pěší trasu.",
+                            "Your current location ($latStr, $lonStr) is approximately ${status.distanceToTenerifeKm} km from Tenerife.\n\nStart Demo mode to pick a random location on Tenerife and explore the 3 nearest bus stops, route diagram, and walking directions."
+                        ),
+                        primaryActionText = tr(
+                            "Spustit Demo (náhodná poloha na Tenerife)",
+                            "Start Demo (random location on Tenerife)"
+                        ),
                         onPrimaryAction = onStartDemoClick,
-                        secondaryActionText = "Znovu zkontrolovat moji polohu",
+                        secondaryActionText = tr(
+                            "Znovu zkontrolovat moji polohu",
+                            "Check my location again"
+                        ),
                         onSecondaryAction = onLocateClick
                     )
                 }
@@ -340,11 +417,20 @@ fun NearbyStopsScreen(
                     NearbyActionPromptCard(
                         icon = Icons.Outlined.LocationOff,
                         iconTint = Color(0xFFF87171),
-                        title = "Polohu se nepodařilo načíst",
+                        title = tr(
+                            "Polohu se nepodařilo načíst",
+                            "Could not load location"
+                        ),
                         message = status.message,
-                        primaryActionText = "Spustit Demo na Tenerife",
+                        primaryActionText = tr(
+                            "Spustit Demo na Tenerife",
+                            "Start Demo on Tenerife"
+                        ),
                         onPrimaryAction = onStartDemoClick,
-                        secondaryActionText = "Zkusit polohu znovu",
+                        secondaryActionText = tr(
+                            "Zkusit polohu znovu",
+                            "Try location again"
+                        ),
                         onSecondaryAction = onLocateClick
                     )
                 }
@@ -531,7 +617,11 @@ private fun NearbyReadyContent(
                             modifier = Modifier.align(Alignment.CenterVertically)
                         ) {
                             Text(
-                                text = if (isDemo) "Demo · náhodná poloha na Tenerife" else "Reálná GPS na Tenerife",
+                                text = if (isDemo) {
+                                    tr("Demo · náhodná poloha na Tenerife", "Demo · random Tenerife location")
+                                } else {
+                                    tr("Reálná GPS na Tenerife", "Live GPS on Tenerife")
+                                },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (isDemo) LedAmber else StatusOnTime,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -547,7 +637,10 @@ private fun NearbyReadyContent(
                                 modifier = Modifier.align(Alignment.CenterVertically)
                             ) {
                                 Text(
-                                    text = "Ukázkový katalog (bez GTFS DB)",
+                                    text = tr(
+                                        "Ukázkový katalog (bez GTFS DB)",
+                                        "Sample catalog (no GTFS DB)"
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = BoardTextSecondary,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -558,6 +651,8 @@ private fun NearbyReadyContent(
                         }
                     }
 
+                    val lang = LocalAppLanguage.current
+                    val localizedArea = localizeNearbyAreaLabel(ready.areaLabel, lang)
                     val coords = String.format(
                         Locale.US,
                         "%.5f, %.5f",
@@ -565,7 +660,7 @@ private fun NearbyReadyContent(
                         ready.currentPoint.longitude
                     )
                     Text(
-                        text = "Oblast: ${ready.areaLabel} · GPS $coords",
+                        text = tr("Oblast", "Area") + ": $localizedArea · GPS $coords",
                         style = MaterialTheme.typography.bodyMedium,
                         color = BoardTextSecondary,
                         softWrap = true,
@@ -593,7 +688,7 @@ private fun NearbyReadyContent(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Jiná náhodná poloha",
+                                    text = tr("Jiná náhodná poloha", "Another random spot"),
                                     fontWeight = FontWeight.Bold,
                                     softWrap = true,
                                     maxLines = Int.MAX_VALUE
@@ -612,7 +707,7 @@ private fun NearbyReadyContent(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Moje GPS",
+                                    text = tr("Moje GPS", "My GPS"),
                                     softWrap = true,
                                     maxLines = Int.MAX_VALUE
                                 )
@@ -633,7 +728,7 @@ private fun NearbyReadyContent(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Obnovit polohu",
+                                    text = tr("Obnovit polohu", "Refresh location"),
                                     fontWeight = FontWeight.Bold,
                                     softWrap = true,
                                     maxLines = Int.MAX_VALUE
@@ -652,7 +747,7 @@ private fun NearbyReadyContent(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Demo poloha",
+                                    text = tr("Demo poloha", "Demo location"),
                                     softWrap = true,
                                     maxLines = Int.MAX_VALUE
                                 )
@@ -666,14 +761,20 @@ private fun NearbyReadyContent(
         item(key = "section_heading") {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "${ready.stops.size} nejbližší odjíždějící zastávky",
+                    text = tr(
+                        "${ready.stops.size} nejbližší odjíždějící zastávky",
+                        "${ready.stops.size} nearest departing bus stops"
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                     color = BoardTextPrimary,
                     softWrap = true,
                     maxLines = Int.MAX_VALUE
                 )
                 Text(
-                    text = "Rozkliknutím zastávky zobrazíte, kam se odsud dostanete (diagram, linky, trasy) a pěší navigaci v Google Mapách.",
+                    text = tr(
+                        "Rozkliknutím zastávky zobrazíte, kam se odsud dostanete (diagram, linky, trasy) a pěší navigaci v Google Mapách.",
+                        "Tap a stop to view reachable destinations (diagram, bus numbers, routes) and walking directions in Google Maps."
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = BoardTextSecondary,
                     softWrap = true,
@@ -766,7 +867,9 @@ private fun NearbyStopCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        val distLabel = "${TenerifeGeoHelper.formatDistance(stop.distanceMeters)} · ~${stop.walkingMinutes} min pěšky"
+                        val lang = LocalAppLanguage.current
+                        val distLabel = "${TenerifeGeoHelper.formatDistance(stop.distanceMeters, lang)} · ~${stop.walkingMinutes} " +
+                            tr("min pěšky", "min walk")
                         Surface(
                             color = BoardSurfaceElevated,
                             shape = RoundedCornerShape(6.dp),
@@ -790,7 +893,7 @@ private fun NearbyStopCard(
                                 modifier = Modifier.align(Alignment.CenterVertically)
                             ) {
                                 Text(
-                                    text = "Přestup (T)",
+                                    text = tr("Přestup (T)", "Transfer (T)"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = LedAmber,
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -805,7 +908,7 @@ private fun NearbyStopCard(
                                 modifier = Modifier.align(Alignment.CenterVertically)
                             ) {
                                 Text(
-                                    text = "Oba směry",
+                                    text = tr("Oba směry", "Both directions"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = StatusOnTime,
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -840,7 +943,7 @@ private fun NearbyStopCard(
                             }
                             if (hiddenCount > 0) {
                                 Text(
-                                    text = "+$hiddenCount další",
+                                    text = tr("+$hiddenCount další", "+$hiddenCount more"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = BoardTextSecondary,
                                     modifier = Modifier.align(Alignment.CenterVertically)
@@ -856,7 +959,7 @@ private fun NearbyStopCard(
                     } else {
                         Icons.Outlined.KeyboardArrowDown
                     },
-                    contentDescription = if (isExpanded) "Sbalit" else "Rozbalit",
+                    contentDescription = if (isExpanded) tr("Sbalit", "Collapse") else tr("Rozbalit", "Expand"),
                     tint = LedAmber
                 )
             }
@@ -891,7 +994,7 @@ private fun NearbyStopCard(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Trasa pěšky (Google Mapy)",
+                                text = tr("Trasa pěšky (Google Mapy)", "Walk (Google Maps)"),
                                 fontWeight = FontWeight.Bold,
                                 softWrap = true,
                                 maxLines = Int.MAX_VALUE
@@ -911,7 +1014,7 @@ private fun NearbyStopCard(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Odjezdová tabule",
+                                text = tr("Odjezdová tabule", "Departure board"),
                                 softWrap = true,
                                 maxLines = Int.MAX_VALUE
                             )
@@ -930,7 +1033,10 @@ private fun NearbyStopCard(
                                 strokeWidth = 2.dp
                             )
                             Text(
-                                text = "Načítám autobusové linky a diagram cílů…",
+                                text = tr(
+                                    "Načítám autobusové linky a diagram cílů…",
+                                    "Loading bus lines and destination diagram…"
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = BoardTextSecondary,
                                 softWrap = true,
@@ -939,7 +1045,10 @@ private fun NearbyStopCard(
                         }
                     } else if (stop.reachableRoutes.isEmpty()) {
                         Text(
-                            text = "Pro tuto zastávku se nepodařilo načíst podrobné trasy linek.",
+                            text = tr(
+                                "Pro tuto zastávku se nepodařilo načíst podrobné trasy linek.",
+                                "Could not load detailed line routes for this stop."
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = BoardTextSecondary,
                             softWrap = true,
@@ -952,7 +1061,10 @@ private fun NearbyStopCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Kam se odsud dostanete – diagram",
+                                text = tr(
+                                    "Kam se odsud dostanete – diagram",
+                                    "Where you can go from here – diagram"
+                                ),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = BoardTextPrimary,
                                 modifier = Modifier.weight(1f),
@@ -962,7 +1074,7 @@ private fun NearbyStopCard(
                             IconButton(onClick = onOpenDiagramFullScreen) {
                                 Icon(
                                     imageVector = Icons.Outlined.Fullscreen,
-                                    contentDescription = "Mapa na celou obrazovku",
+                                    contentDescription = tr("Mapa na celou obrazovku", "Full screen map"),
                                     tint = LedAmber
                                 )
                             }
@@ -978,7 +1090,10 @@ private fun NearbyStopCard(
                                 onClick = { onSelectRouteFilter(null) },
                                 label = {
                                     Text(
-                                        text = "Všechny (${stop.reachableRoutes.size})",
+                                        text = tr(
+                                            "Všechny (${stop.reachableRoutes.size})",
+                                            "All (${stop.reachableRoutes.size})"
+                                        ),
                                         softWrap = true,
                                         maxLines = Int.MAX_VALUE
                                     )
@@ -1023,7 +1138,10 @@ private fun NearbyStopCard(
                         )
 
                         Text(
-                            text = "Odjíždějící linky a trasy (${stop.reachableRoutes.size})",
+                            text = tr(
+                                "Odjíždějící linky a trasy (${stop.reachableRoutes.size})",
+                                "Departing bus lines & routes (${stop.reachableRoutes.size})"
+                            ),
                             style = MaterialTheme.typography.titleSmall,
                             color = BoardTextPrimary,
                             softWrap = true,
@@ -1076,7 +1194,7 @@ private fun ReachableRouteCard(
                         maxLines = Int.MAX_VALUE
                     )
                     val metaParts = buildList {
-                        add("${route.onwardStops.size} zastávek")
+                        add(tr("${route.onwardStops.size} zastávek", "${route.onwardStops.size} stops"))
                         if (route.estimatedMinutes != null) {
                             add("~${route.estimatedMinutes} min")
                         }
@@ -1106,9 +1224,12 @@ private fun ReachableRouteCard(
             if (route.onwardStops.size > route.keyStops.size) {
                 Text(
                     text = if (showAllStops) {
-                        "Skrýt kompletní seznam zastávek"
+                        tr("Skrýt kompletní seznam zastávek", "Hide full stop list")
                     } else {
-                        "Zobrazit všech ${route.onwardStops.size} zastávek na trase"
+                        tr(
+                            "Zobrazit všech ${route.onwardStops.size} zastávek na trase",
+                            "Show all ${route.onwardStops.size} stops along route"
+                        )
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = LedAmber,
@@ -1230,7 +1351,7 @@ private fun FullScreenReachabilityDialog(
                             IconButton(onClick = onDismiss) {
                                 Icon(
                                     imageVector = Icons.Outlined.Close,
-                                    contentDescription = "Zavřít mapu",
+                                    contentDescription = tr("Zavřít mapu", "Close map"),
                                     tint = BoardTextPrimary
                                 )
                             }
@@ -1240,6 +1361,7 @@ private fun FullScreenReachabilityDialog(
                                 tint = LedAmber,
                                 modifier = Modifier.size(20.dp)
                             )
+                            val lang = LocalAppLanguage.current
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = stop.name,
@@ -1249,13 +1371,21 @@ private fun FullScreenReachabilityDialog(
                                     maxLines = Int.MAX_VALUE
                                 )
                                 Text(
-                                    text = "${TenerifeGeoHelper.formatDistance(stop.distanceMeters)} · ${stop.reachableRoutes.size} odjíždějících tras · pinch-to-zoom",
+                                    text = "${TenerifeGeoHelper.formatDistance(stop.distanceMeters, lang)} · " +
+                                        tr(
+                                            "${stop.reachableRoutes.size} odjíždějících tras · pinch-to-zoom",
+                                            "${stop.reachableRoutes.size} departing routes · pinch-to-zoom"
+                                        ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = BoardTextSecondary,
                                     softWrap = true,
                                     maxLines = Int.MAX_VALUE
                                 )
                             }
+                            LanguageFlagButton(
+                                language = lang,
+                                onToggleLanguage = LocalToggleAppLanguage.current
+                            )
                         }
 
                         FlowRow(
@@ -1268,7 +1398,7 @@ private fun FullScreenReachabilityDialog(
                             FilterChip(
                                 selected = selectedRouteKey == null,
                                 onClick = { onSelectRouteFilter(null) },
-                                label = { Text("Všechny") },
+                                label = { Text(tr("Všechny", "All")) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = LedAmberContainer,
                                     selectedLabelColor = LedAmber,
@@ -1306,7 +1436,7 @@ private fun FullScreenReachabilityDialog(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Google Mapy")
+                                Text(tr("Google Mapy", "Google Maps"))
                             }
                         }
                         HorizontalDivider(color = BoardBorder)
@@ -1327,4 +1457,11 @@ private fun FullScreenReachabilityDialog(
             }
         }
     }
+}
+
+private fun localizeNearbyAreaLabel(area: String, lang: AppLanguage): String {
+    if (lang == AppLanguage.CS) return area
+    return area
+        .replace("· Pobřeží", "· Coast")
+        .replace("· Jih", "· South")
 }

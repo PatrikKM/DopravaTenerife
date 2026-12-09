@@ -162,6 +162,10 @@ class FavoritesAndSettingsViewModelTest {
             state.value = state.value.copy(liveRefreshInterval = interval)
         }
 
+        override suspend fun setAppLanguage(language: cz.tenerife.doprava.core.i18n.AppLanguage) {
+            state.value = state.value.copy(language = language)
+        }
+
         override suspend fun addCustomStation(
             stopId: String,
             stopCode: String?,

@@ -1,5 +1,7 @@
 package cz.tenerife.doprava.core.time
 
+import cz.tenerife.doprava.core.i18n.AppLanguage
+import cz.tenerife.doprava.core.i18n.tr
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -34,14 +36,21 @@ class SystemCanaryClock(
             return ChronoUnit.MINUTES.between(currentMinute, targetMinute).coerceAtLeast(0L)
         }
 
-        fun formatCountdown(minutesUntil: Long): String {
+        fun formatCountdown(
+            minutesUntil: Long,
+            lang: AppLanguage = AppLanguage.CS
+        ): String {
             return when {
-                minutesUntil <= 0L -> "Nyní"
-                minutesUntil < 60L -> "za $minutesUntil min"
+                minutesUntil <= 0L -> tr(lang, "Nyní", "Now")
+                minutesUntil < 60L -> tr(lang, "za $minutesUntil min", "in $minutesUntil min")
                 else -> {
                     val hours = minutesUntil / 60L
                     val mins = minutesUntil % 60L
-                    if (mins == 0L) "za $hours h" else "za $hours h $mins min"
+                    if (mins == 0L) {
+                        tr(lang, "za $hours h", "in $hours h")
+                    } else {
+                        tr(lang, "za $hours h $mins min", "in $hours h $mins min")
+                    }
                 }
             }
         }

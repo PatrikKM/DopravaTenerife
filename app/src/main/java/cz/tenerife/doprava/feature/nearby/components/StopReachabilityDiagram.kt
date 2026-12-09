@@ -49,6 +49,8 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.ui.theme.BoardBackground
 import cz.tenerife.doprava.core.ui.theme.BoardBorder
 import cz.tenerife.doprava.core.ui.theme.BoardSurface
@@ -140,6 +142,7 @@ fun StopReachabilityCanvas(
             strokeJoin = Paint.Join.ROUND
         }
     }
+    val myLocationCanvasLabel = tr("Moje poloha", "My location")
     val fillPaint = remember {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
@@ -402,7 +405,7 @@ fun StopReachabilityCanvas(
                 )
                 drawOutlinedText(
                     canvas = drawContext.canvas.nativeCanvas,
-                    text = "Moje poloha",
+                    text = myLocationCanvasLabel,
                     x = userCanvas.x + 8.dp.toPx() * detailScale,
                     y = userCanvas.y + 12.dp.toPx() * detailScale,
                     textSize = 9.dp.toPx() * detailScale,
@@ -430,7 +433,7 @@ fun StopReachabilityCanvas(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
-                        contentDescription = "Přiblížit",
+                        contentDescription = tr("Přiblížit", "Zoom in"),
                         tint = BoardTextPrimary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -448,7 +451,7 @@ fun StopReachabilityCanvas(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Remove,
-                        contentDescription = "Oddálit",
+                        contentDescription = tr("Oddálit", "Zoom out"),
                         tint = BoardTextPrimary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -462,7 +465,7 @@ fun StopReachabilityCanvas(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.RestartAlt,
-                        contentDescription = "Reset pohledu",
+                        contentDescription = tr("Reset pohledu", "Reset view"),
                         tint = LedAmber,
                         modifier = Modifier.size(18.dp)
                     )
@@ -489,7 +492,7 @@ fun StopReachabilityCanvas(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Celá obrazovka",
+                        text = tr("Celá obrazovka", "Full screen"),
                         style = MaterialTheme.typography.labelSmall,
                         color = BoardTextPrimary
                     )

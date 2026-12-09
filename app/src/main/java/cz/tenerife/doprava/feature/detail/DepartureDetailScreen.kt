@@ -25,9 +25,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
+import cz.tenerife.doprava.core.i18n.LocalToggleAppLanguage
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.ui.components.BoardEmptyView
 import cz.tenerife.doprava.core.ui.components.BoardErrorView
 import cz.tenerife.doprava.core.ui.components.BoardLoadingView
+import cz.tenerife.doprava.core.ui.components.LanguageFlagButton
 import cz.tenerife.doprava.core.ui.theme.BoardBackground
 import cz.tenerife.doprava.core.ui.theme.BoardDivider
 import cz.tenerife.doprava.core.ui.theme.BoardSurface
@@ -66,9 +70,11 @@ fun DepartureDetailScreen(
     onResetToOriginalTrip: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val lang = LocalAppLanguage.current
+    val toggleLanguage = LocalToggleAppLanguage.current
     val topBarTitle = when (uiState) {
-        is DepartureDetailUiState.Success -> "Linka ${uiState.detail.departure.lineNumber}"
-        else -> "Detail spoje"
+        is DepartureDetailUiState.Success -> tr("Linka ${uiState.detail.departure.lineNumber}", "Line ${uiState.detail.departure.lineNumber}")
+        else -> tr("Detail spoje", "Trip details")
     }
 
     Scaffold(
@@ -90,10 +96,17 @@ fun DepartureDetailScreen(
                         IconButton(onClick = onBackClick) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = "Zpět na tabuli",
+                                contentDescription = tr("Zpět na tabuli", "Back to board"),
                                 tint = BoardTextPrimary
                             )
                         }
+                    },
+                    actions = {
+                        LanguageFlagButton(
+                            language = lang,
+                            onToggleLanguage = toggleLanguage,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = BoardSurface,
@@ -114,14 +127,14 @@ fun DepartureDetailScreen(
         ) {
             when (uiState) {
                 is DepartureDetailUiState.Loading -> {
-                    BoardLoadingView(message = "Načítám detail spoje…")
+                    BoardLoadingView(message = tr("Načítám detail spoje…", "Loading trip details…"))
                 }
 
                 is DepartureDetailUiState.Empty -> {
                     BoardEmptyView(
-                        title = "Spoj nebyl nalezen",
+                        title = tr("Spoj nebyl nalezen", "Trip not found"),
                         message = uiState.message,
-                        actionLabel = "Zpět na tabuli",
+                        actionLabel = tr("Zpět na tabuli", "Back to board"),
                         onActionClick = onBackClick
                     )
                 }
@@ -158,9 +171,9 @@ fun DepartureDetailScreen(
                                                 Icons.Outlined.StarOutline
                                             },
                                             contentDescription = if (detail.departure.isFavorite) {
-                                                "Odebrat linku z oblíbených"
+                                                tr("Odebrat linku z oblíbených", "Remove line from favorites")
                                             } else {
-                                                "Přidat linku do oblíbených"
+                                                tr("Přidat linku do oblíbených", "Add line to favorites")
                                             },
                                             tint = if (detail.departure.isFavorite) LedAmber else BoardTextMuted
                                         )

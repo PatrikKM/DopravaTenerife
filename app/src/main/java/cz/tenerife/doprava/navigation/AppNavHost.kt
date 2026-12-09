@@ -1,8 +1,13 @@
 package cz.tenerife.doprava.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -12,6 +17,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import cz.tenerife.doprava.core.di.AppContainer
+import cz.tenerife.doprava.core.i18n.AppLanguage
+import cz.tenerife.doprava.core.i18n.AppLanguageState
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
+import cz.tenerife.doprava.core.i18n.LocalSetAppLanguage
+import cz.tenerife.doprava.core.i18n.LocalToggleAppLanguage
 import cz.tenerife.doprava.core.model.StationConfig
 import cz.tenerife.doprava.feature.board.DepartureBoardRoute
 import cz.tenerife.doprava.feature.board.DepartureBoardViewModel
@@ -24,6 +34,9 @@ import cz.tenerife.doprava.feature.nearby.NearbyStopsRoute
 import cz.tenerife.doprava.feature.nearby.NearbyStopsViewModel
 import cz.tenerife.doprava.feature.settings.SettingsRoute
 import cz.tenerife.doprava.feature.settings.SettingsViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavHost(
@@ -32,11 +45,40 @@ fun AppNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController()
 ) {
-    NavHost(
-        navController = navController,
-        startDestination = DepartureBoardDestination,
-        modifier = modifier
+    val persistedLanguage by remember(appContainer) {
+        appContainer.userPreferencesRepository.settingsFlow
+            .map { it.language }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = AppLanguageState.current)
+
+    var activeLanguage by remember { mutableStateOf(persistedLanguage) }
+    LaunchedEffect(persistedLanguage) {
+        activeLanguage = persistedLanguage
+        AppLanguageState.current = persistedLanguage
+    }
+
+    val coroutineScope = rememberCoroutineScope()
+    val setLanguage: (AppLanguage) -> Unit = { next ->
+        activeLanguage = next
+        AppLanguageState.current = next
+        coroutineScope.launch {
+            appContainer.userPreferencesRepository.setAppLanguage(next)
+        }
+    }
+    val toggleLanguage: () -> Unit = {
+        setLanguage(activeLanguage.toggled())
+    }
+
+    CompositionLocalProvider(
+        LocalAppLanguage provides activeLanguage,
+        LocalToggleAppLanguage provides toggleLanguage,
+        LocalSetAppLanguage provides setLanguage
     ) {
+        NavHost(
+            navController = navController,
+            startDestination = DepartureBoardDestination,
+            modifier = modifier
+        ) {
         composable<DepartureBoardDestination> { backStackEntry ->
             val boardViewModel: DepartureBoardViewModel = viewModel(
                 factory = DepartureBoardViewModel.factory(
@@ -193,5 +235,6 @@ fun AppNavHost(
                 }
             )
         }
+    }
     }
 }

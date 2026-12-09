@@ -1,5 +1,8 @@
 package cz.tenerife.doprava.core.model
 
+import cz.tenerife.doprava.core.i18n.AppLanguage
+import cz.tenerife.doprava.core.i18n.tr
+
 /**
  * Supported automatic live refresh intervals on the departure board.
  */
@@ -11,6 +14,13 @@ enum class LiveRefreshInterval(
     SECONDS_45(45, "45 s"),
     SECONDS_60(60, "60 s"),
     OFF(null, "Vypnuto");
+
+    fun localizedLabel(lang: AppLanguage = AppLanguage.CS): String {
+        return when (this) {
+            SECONDS_30, SECONDS_45, SECONDS_60 -> label
+            OFF -> tr(lang, "Vypnuto", "Off")
+        }
+    }
 
     companion object {
         fun fromSeconds(seconds: Int?): LiveRefreshInterval {
@@ -27,7 +37,8 @@ data class AppSettings(
     val favoriteLines: Set<String> = emptySet(),
     val autoGtfsWifiSyncEnabled: Boolean = true,
     val liveRefreshInterval: LiveRefreshInterval = LiveRefreshInterval.SECONDS_45,
-    val customStations: List<StationConfig> = emptyList()
+    val customStations: List<StationConfig> = emptyList(),
+    val language: AppLanguage = AppLanguage.CS
 ) {
     fun isLineFavorite(lineNumber: String): Boolean {
         return normalizeLineKey(lineNumber) in favoriteLines

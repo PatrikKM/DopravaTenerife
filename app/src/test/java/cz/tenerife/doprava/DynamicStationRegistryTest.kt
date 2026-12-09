@@ -52,6 +52,7 @@ class DynamicStationRegistryTest {
         override suspend fun toggleFavoriteLine(lineNumber: String) = Unit
         override suspend fun setAutoGtfsWifiSyncEnabled(enabled: Boolean) = Unit
         override suspend fun setLiveRefreshInterval(interval: LiveRefreshInterval) = Unit
+        override suspend fun setAppLanguage(language: cz.tenerife.doprava.core.i18n.AppLanguage) = Unit
 
         override suspend fun addCustomStation(
             stopId: String,

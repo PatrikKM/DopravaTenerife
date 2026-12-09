@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.DynamicTextLocalizer
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
 import cz.tenerife.doprava.core.model.DepartureTag
 import cz.tenerife.doprava.core.model.TagCategory
 import cz.tenerife.doprava.core.ui.theme.BoardBorder
@@ -52,7 +54,7 @@ fun DepartureTagsRow(
             }
 
             Text(
-                text = tag.label,
+                text = DynamicTextLocalizer.localizeTagOrZone(tag.label, LocalAppLanguage.current),
                 style = MaterialTheme.typography.labelSmall,
                 color = fg,
                 maxLines = 1,

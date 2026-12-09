@@ -3,6 +3,8 @@ package cz.tenerife.doprava.feature.detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import cz.tenerife.doprava.core.i18n.AppLanguageState
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.model.Departure
 import cz.tenerife.doprava.core.model.DepartureDetail
 import cz.tenerife.doprava.core.model.StationConfig
@@ -71,7 +73,11 @@ class DepartureDetailViewModel(
                 val station = stationRegistry.getStationById(stationId)
                 if (station == null) {
                     _uiState.value = DepartureDetailUiState.Empty(
-                        message = "Stanice nebyla v registru nalezena."
+                        message = tr(
+                            AppLanguageState.current,
+                            "Stanice nebyla v registru nalezena.",
+                            "Station was not found in the registry."
+                        )
                     )
                     return@launch
                 }
@@ -79,7 +85,11 @@ class DepartureDetailViewModel(
                 val departure = departureRepository.getDepartureById(stationId, departureId)
                 if (departure == null) {
                     _uiState.value = DepartureDetailUiState.Empty(
-                        message = "Vybraný spoj už není v aktuální nabídce odjezdů."
+                        message = tr(
+                            AppLanguageState.current,
+                            "Vybraný spoj už není v aktuální nabídce odjezdů.",
+                            "The selected trip is no longer in the current departure list."
+                        )
                     )
                     return@launch
                 }
@@ -94,7 +104,11 @@ class DepartureDetailViewModel(
                 emitActiveDetail()
             } catch (e: Exception) {
                 _uiState.value = DepartureDetailUiState.Error(
-                    message = e.message ?: "Chyba při načítání detailu spoje."
+                    message = e.message ?: tr(
+                        AppLanguageState.current,
+                        "Chyba při načítání detailu spoje.",
+                        "Error while loading trip details."
+                    )
                 )
             }
         }

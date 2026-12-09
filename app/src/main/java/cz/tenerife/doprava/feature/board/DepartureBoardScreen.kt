@@ -70,6 +70,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import cz.tenerife.doprava.core.i18n.DynamicTextLocalizer
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.model.DataSourceMode
 import cz.tenerife.doprava.core.ui.components.BoardEmptyView
 import cz.tenerife.doprava.core.ui.components.BoardErrorView
@@ -132,7 +135,7 @@ fun DepartureBoardRoute(
         viewModel.syncErrorEvents.collectLatest { message ->
             val result = snackbarHostState.showSnackbar(
                 message = message,
-                actionLabel = "Opakovat",
+                actionLabel = tr(cz.tenerife.doprava.core.i18n.AppLanguageState.current, "Opakovat", "Retry"),
                 duration = SnackbarDuration.Long
             )
             if (result == SnackbarResult.ActionPerformed) {
@@ -315,7 +318,11 @@ fun DepartureBoardScreen(
                     onClick = onToggleFavoritesFilter,
                     label = {
                         Text(
-                            text = if (favCount > 0) "Jen oblíbené ($favCount)" else "Jen oblíbené",
+                            text = if (favCount > 0) {
+                                tr("Jen oblíbené ($favCount)", "Favorites only ($favCount)")
+                            } else {
+                                tr("Jen oblíbené", "Favorites only")
+                            },
                             style = MaterialTheme.typography.labelMedium
                         )
                     },
@@ -370,9 +377,9 @@ fun DepartureBoardScreen(
                             )
                         } else {
                             BoardEmptyView(
-                                title = "Žádné naplánované odjezdy",
+                                title = tr("Žádné naplánované odjezdy", "No scheduled departures"),
                                 message = uiState.reason,
-                                actionLabel = "Obnovit data",
+                                actionLabel = tr("Obnovit data", "Refresh data"),
                                 onActionClick = onRefreshLiveClick
                             )
                         }
@@ -389,17 +396,26 @@ fun DepartureBoardScreen(
                         when {
                             uiState.isFavoritesFilterEmpty -> {
                                 BoardEmptyView(
-                                    title = "Žádná oblíbená linka na této stanici",
-                                    message = "Označte libovolnou linku hvězdičkou na tabuli nebo v detailu spoje.",
-                                    actionLabel = "Vypnout filtr oblíbených",
+                                    title = tr(
+                                        "Žádná oblíbená linka na této stanici",
+                                        "No favorite lines at this station"
+                                    ),
+                                    message = tr(
+                                        "Označte libovolnou linku hvězdičkou na tabuli nebo v detailu spoje.",
+                                        "Tap the star icon on any line in the board or trip detail to mark it as favorite."
+                                    ),
+                                    actionLabel = tr("Vypnout filtr oblíbených", "Disable favorites filter"),
                                     onActionClick = onDisableFavoritesFilter
                                 )
                             }
                             uiState.isFilteredEmpty -> {
                                 BoardEmptyView(
-                                    title = "Žádný odpovídající spoj",
-                                    message = "Pro dotaz „${chromeState.searchQuery}“ nebyla nalezena žádná linka ani cíl.",
-                                    actionLabel = "Zrušit filtr",
+                                    title = tr("Žádný odpovídající spoj", "No matching departure"),
+                                    message = tr(
+                                        "Pro dotaz „${chromeState.searchQuery}“ nebyla nalezena žádná linka ani cíl.",
+                                        "No bus line or destination matched “${chromeState.searchQuery}”."
+                                    ),
+                                    actionLabel = tr("Zrušit filtr", "Clear filter"),
                                     onActionClick = onClearSearch
                                 )
                             }
@@ -463,12 +479,15 @@ private fun StationSearchHomeContent(
         item(key = "search_header") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Vyhledat stanici nebo zastávku",
+                    text = tr("Vyhledat stanici nebo zastávku", "Search station or bus stop"),
                     style = MaterialTheme.typography.titleMedium,
                     color = BoardTextPrimary
                 )
                 Text(
-                    text = "Zadejte název zastávky, města nebo kód TITSA. Po výběru či potvrzení se rovnou otevřou odjezdy v obou směrech i trasy linek.",
+                    text = tr(
+                        "Zadejte název zastávky, města nebo kód TITSA. Po výběru či potvrzení se rovnou otevřou odjezdy v obou směrech i trasy linek.",
+                        "Enter a stop name, town, or TITSA stop code. Once selected, live/timetable departures in both directions and route paths open immediately."
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = BoardTextSecondary
                 )
@@ -481,7 +500,10 @@ private fun StationSearchHomeContent(
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = BoardTextPrimary),
                     placeholder = {
                         Text(
-                            text = "Např. San Andres, Adeje, Icod, 9181…",
+                            text = tr(
+                                "Např. San Andres, Adeje, Icod, 9181…",
+                                "E.g. San Andres, Adeje, Icod, 9181…"
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = BoardTextMuted
                         )
@@ -498,7 +520,7 @@ private fun StationSearchHomeContent(
                             IconButton(onClick = onClearQuery) {
                                 Icon(
                                     imageVector = Icons.Outlined.Clear,
-                                    contentDescription = "Vymazat vyhledávání",
+                                    contentDescription = tr("Vymazat vyhledávání", "Clear search"),
                                     tint = BoardTextSecondary
                                 )
                             }
@@ -537,7 +559,10 @@ private fun StationSearchHomeContent(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Pro vyhledání všech zastávek na Tenerife stáhněte offline jízdní řády TITSA (GTFS).",
+                            text = tr(
+                                "Pro vyhledání všech zastávek na Tenerife stáhněte offline jízdní řády TITSA (GTFS).",
+                                "Download offline TITSA timetables (GTFS) to search every bus stop across Tenerife."
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = BoardTextPrimary
                         )
@@ -557,9 +582,9 @@ private fun StationSearchHomeContent(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (chromeState.isRefreshing) {
-                                    "Stahuji jízdní řády…"
+                                    tr("Stahuji jízdní řády…", "Downloading timetables…")
                                 } else {
-                                    "Stáhnout jízdní řády TITSA"
+                                    tr("Stáhnout jízdní řády TITSA", "Download TITSA timetables")
                                 },
                                 style = MaterialTheme.typography.labelMedium
                             )
@@ -573,7 +598,10 @@ private fun StationSearchHomeContent(
         if (queryTrimmed.isNotEmpty()) {
             item(key = "search_results_heading") {
                 Text(
-                    text = "Výsledky vyhledávání (${chromeState.stationSearchResults.size})",
+                    text = tr(
+                        "Výsledky vyhledávání (${chromeState.stationSearchResults.size})",
+                        "Search results (${chromeState.stationSearchResults.size})"
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = LedAmber
                 )
@@ -588,7 +616,10 @@ private fun StationSearchHomeContent(
                         border = BorderStroke(1.dp, BoardBorder)
                     ) {
                         Text(
-                            text = "Pro „$queryTrimmed“ nebyla nalezena žádná stanice ani zastávka TITSA.",
+                            text = tr(
+                                "Pro „$queryTrimmed“ nebyla nalezena žádná stanice ani zastávka TITSA.",
+                                "No TITSA station or stop found matching “$queryTrimmed”."
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = BoardTextSecondary,
                             modifier = Modifier.padding(16.dp)
@@ -632,14 +663,20 @@ private fun StationSearchHomeContent(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Moje poloha – 3 nejbližší zastávky",
+                                text = tr(
+                                    "Moje poloha – 3 nejbližší zastávky",
+                                    "My location – 3 nearest stops"
+                                ),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = BoardTextPrimary,
                                 softWrap = true,
                                 maxLines = Int.MAX_VALUE
                             )
                             Text(
-                                text = "GPS na Tenerife nebo Demo · diagram linek a pěší trasa",
+                                text = tr(
+                                    "GPS na Tenerife nebo Demo · diagram linek a pěší trasa",
+                                    "Tenerife GPS or Demo · route diagram & walking directions"
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = BoardTextSecondary,
                                 softWrap = true,
@@ -679,14 +716,20 @@ private fun StationSearchHomeContent(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "TITSA linky – Diagram ostrova",
+                                text = tr(
+                                    "TITSA linky – Diagram ostrova",
+                                    "TITSA lines – Island diagram"
+                                ),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = BoardTextPrimary,
                                 softWrap = true,
                                 maxLines = Int.MAX_VALUE
                             )
                             Text(
-                                text = "Přehled autobusových tras a přestupních bodů (T)",
+                                text = tr(
+                                    "Přehled autobusových tras a přestupních bodů (T)",
+                                    "Bus routes & transfer hub (T) overview"
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = BoardTextSecondary,
                                 softWrap = true,
@@ -726,14 +769,17 @@ private fun StationSearchHomeContent(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Nápověda",
+                                text = tr("Nápověda", "Help"),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = BoardTextPrimary,
                                 softWrap = true,
                                 maxLines = Int.MAX_VALUE
                             )
                             Text(
-                                text = "Jak hledat spoje, živá data, zpoždění a mapy (T)",
+                                text = tr(
+                                    "Jak hledat spoje, živá data, zpoždění a mapy (T)",
+                                    "How to search trips, live data, delays & (T) maps"
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = BoardTextSecondary,
                                 softWrap = true,
@@ -752,7 +798,10 @@ private fun StationSearchHomeContent(
             if (customStations.isNotEmpty()) {
                 item(key = "saved_custom_heading") {
                     Text(
-                        text = "Uložené zastávky (${customStations.size})",
+                        text = tr(
+                            "Uložené zastávky (${customStations.size})",
+                            "Saved stops (${customStations.size})"
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = LedAmber
                     )
@@ -770,7 +819,7 @@ private fun StationSearchHomeContent(
 
             item(key = "builtin_hubs_heading") {
                 Text(
-                    text = "Hlavní dopravní uzly Tenerife",
+                    text = tr("Hlavní dopravní uzly Tenerife", "Major Tenerife transport hubs"),
                     style = MaterialTheme.typography.labelMedium,
                     color = BoardTextSecondary
                 )
@@ -816,6 +865,29 @@ private fun StationSearchResultCard(
                 modifier = Modifier.size(20.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
+                val lang = LocalAppLanguage.current
+                val localizedSubtitle = when (result) {
+                    is StationSearchResult.SavedStation -> {
+                        DynamicTextLocalizer.localizeStationSubtitle(result.station.subtitle, lang)
+                            ?: if (result.station.titsaStopIds.isNotEmpty()) {
+                                "${DynamicTextLocalizer.localizeStationCity(result.station.city, lang)} · TITSA ${result.station.titsaStopIds.joinToString()}"
+                            } else {
+                                DynamicTextLocalizer.localizeStationCity(result.station.city, lang)
+                            }
+                    }
+                    is StationSearchResult.GtfsGroup -> {
+                        val group = result.group
+                        if (group.isBidirectional) {
+                            tr(
+                                "Oba směry (${group.stops.size} ${if (group.stops.size in 2..4) "zastávky" else "zastávek"}) · TITSA ${group.allStopCodes.joinToString()}",
+                                "Both directions (${group.stops.size} stops) · TITSA ${group.allStopCodes.joinToString()}"
+                            )
+                        } else {
+                            tr("Kód TITSA: ${group.allStopCodes.first()}", "TITSA code: ${group.allStopCodes.first()}") +
+                                (group.primaryStop.platformCode?.let { " · Dársena $it" } ?: "")
+                        }
+                    }
+                }
                 Text(
                     text = result.title,
                     style = MaterialTheme.typography.titleSmall,
@@ -825,7 +897,7 @@ private fun StationSearchResultCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = result.subtitle,
+                    text = localizedSubtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = BoardTextSecondary,
                     softWrap = true,
@@ -875,7 +947,7 @@ private fun MissingGtfsPromptView(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Reálná data TITSA zatím nejsou stažena",
+                    text = tr("Reálná data TITSA zatím nejsou stažena", "Real TITSA data not downloaded yet"),
                     style = MaterialTheme.typography.titleMedium,
                     color = BoardTextPrimary,
                     textAlign = TextAlign.Center
@@ -899,9 +971,9 @@ private fun MissingGtfsPromptView(
                 ) {
                     Text(
                         text = if (isDownloading) {
-                            "Probíhá stahování GTFS…"
+                            tr("Probíhá stahování GTFS…", "Downloading GTFS…")
                         } else {
-                            "Stáhnout jízdní řády TITSA"
+                            tr("Stáhnout jízdní řády TITSA", "Download TITSA timetables")
                         },
                         style = MaterialTheme.typography.labelMedium
                     )
@@ -915,7 +987,7 @@ private fun MissingGtfsPromptView(
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = BoardTextPrimary)
                 ) {
                     Text(
-                        text = "Zobrazit testovací data (Simulace)",
+                        text = tr("Zobrazit testovací data (Simulace)", "Show sample data (Simulation)"),
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
@@ -944,7 +1016,7 @@ private fun SimulationNoticeStrip(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Zobrazena testovací data",
+                text = tr("Zobrazena testovací data", "Showing sample data"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = BoardTextSecondary,
                 modifier = Modifier.weight(1f)
@@ -955,7 +1027,7 @@ private fun SimulationNoticeStrip(
                 enabled = !isBusy
             ) {
                 Text(
-                    text = "Stáhnout GTFS",
+                    text = tr("Stáhnout GTFS", "Download GTFS"),
                     color = LedAmber,
                     style = MaterialTheme.typography.labelMedium
                 )
@@ -971,12 +1043,12 @@ private fun BoardColumnsHeader(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = "LINKA · CÍL · DÁRSENA",
+            text = tr("LINKA · CÍL · DÁRSENA", "LINE · DESTINATION · BAY"),
             style = MaterialTheme.typography.labelSmall,
             color = BoardTextMuted
         )
         Text(
-            text = "ODJEZD · ODPOČET",
+            text = tr("ODJEZD · ODPOČET", "DEPARTURE · IN"),
             style = MaterialTheme.typography.labelSmall,
             color = BoardTextSecondary
         )

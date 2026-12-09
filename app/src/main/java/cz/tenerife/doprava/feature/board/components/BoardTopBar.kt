@@ -54,9 +54,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.DynamicTextLocalizer
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
+import cz.tenerife.doprava.core.i18n.LocalToggleAppLanguage
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.model.DataSourceMode
 import cz.tenerife.doprava.core.model.StationConfig
 import cz.tenerife.doprava.core.ui.components.DataSourceBadge
+import cz.tenerife.doprava.core.ui.components.LanguageFlagButton
 import cz.tenerife.doprava.core.ui.theme.BoardBorder
 import cz.tenerife.doprava.core.ui.theme.BoardDivider
 import cz.tenerife.doprava.core.ui.theme.BoardMonoStyles
@@ -99,6 +104,8 @@ fun BoardTopBar(
     var stationMenuExpanded by remember { mutableStateOf(false) }
     var actionsMenuExpanded by remember { mutableStateOf(false) }
     val activeStation = chromeState.selectedStation
+    val lang = LocalAppLanguage.current
+    val toggleLanguage = LocalToggleAppLanguage.current
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -129,12 +136,12 @@ fun BoardTopBar(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = "Zpět na vyhledávání",
+                            contentDescription = tr("Zpět na vyhledávání", "Back to search"),
                             tint = LedAmber,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Zpět",
+                            text = tr("Zpět", "Back"),
                             style = MaterialTheme.typography.labelMedium,
                             color = BoardTextPrimary,
                             maxLines = 1,
@@ -154,7 +161,7 @@ fun BoardTopBar(
                             modifier = Modifier.size(22.dp)
                         )
                         Text(
-                            text = "Doprava Tenerife",
+                            text = tr("Doprava Tenerife", "Tenerife Transit"),
                             style = MaterialTheme.typography.titleMedium,
                             color = BoardTextPrimary,
                             softWrap = true,
@@ -166,28 +173,38 @@ fun BoardTopBar(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(StatusMajorDelayContainer)
-                        .border(1.dp, StatusMajorDelay.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                        .clickable(onClick = onExitApp)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.PowerSettingsNew,
-                        contentDescription = "Ukončit aplikaci",
-                        tint = StatusMajorDelay,
-                        modifier = Modifier.size(16.dp)
+                    LanguageFlagButton(
+                        language = lang,
+                        onToggleLanguage = toggleLanguage
                     )
-                    Text(
-                        text = "Ukončit",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = StatusMajorDelay,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(StatusMajorDelayContainer)
+                            .border(1.dp, StatusMajorDelay.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                            .clickable(onClick = onExitApp)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.PowerSettingsNew,
+                            contentDescription = tr("Ukončit aplikaci", "Exit app"),
+                            tint = StatusMajorDelay,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = tr("Ukončit", "Exit"),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = StatusMajorDelay,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
 
@@ -223,10 +240,11 @@ fun BoardTopBar(
                                             softWrap = true,
                                             maxLines = Int.MAX_VALUE
                                         )
+                                        val localizedCity = DynamicTextLocalizer.localizeStationCity(station.city, lang)
                                         val meta = if (station.titsaStopIds.isNotEmpty()) {
-                                            "${station.city} · TITSA ${station.titsaStopIds.joinToString()}"
+                                            "$localizedCity · TITSA ${station.titsaStopIds.joinToString()}"
                                         } else {
-                                            station.city
+                                            localizedCity
                                         }
                                         Text(
                                             text = meta,
@@ -258,7 +276,7 @@ fun BoardTopBar(
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = "Přidat další stanici…",
+                                    text = tr("Přidat další stanici…", "Add another station…"),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = LedAmber
                                 )
@@ -297,7 +315,7 @@ fun BoardTopBar(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Uložit zastávku mezi oblíbené stanice",
+                            text = tr("Uložit zastávku mezi oblíbené stanice", "Save stop to favorite stations"),
                             style = MaterialTheme.typography.labelMedium,
                             color = LedAmber,
                             softWrap = true,
@@ -373,7 +391,7 @@ fun BoardTopBar(
                                 } else {
                                     Icon(
                                         imageVector = Icons.Outlined.Refresh,
-                                        contentDescription = "Obnovit živá data",
+                                        contentDescription = tr("Obnovit živá data", "Refresh live data"),
                                         tint = BoardTextPrimary,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -387,7 +405,7 @@ fun BoardTopBar(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Settings,
-                                contentDescription = "Nastavení",
+                                contentDescription = tr("Nastavení", "Settings"),
                                 tint = BoardTextPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -401,7 +419,7 @@ fun BoardTopBar(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.MoreVert,
-                                    contentDescription = "Další možnosti",
+                                    contentDescription = tr("Další možnosti", "More options"),
                                     tint = BoardTextPrimary,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -416,14 +434,17 @@ fun BoardTopBar(
                                     text = {
                                         Column {
                                             Text(
-                                                text = "Moje poloha",
+                                                text = tr("Moje poloha", "My location"),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 color = BoardTextPrimary,
                                                 softWrap = true,
                                                 maxLines = Int.MAX_VALUE
                                             )
                                             Text(
-                                                text = "3 nejbližší zastávky, diagram a pěší trasa",
+                                                text = tr(
+                                                    "3 nejbližší zastávky, diagram a pěší trasa",
+                                                    "3 nearest stops, diagram & walking route"
+                                                ),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = BoardTextSecondary,
                                                 softWrap = true,
@@ -447,12 +468,15 @@ fun BoardTopBar(
                                     text = {
                                         Column {
                                             Text(
-                                                text = "TITSA linky",
+                                                text = tr("TITSA linky", "TITSA lines"),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 color = BoardTextPrimary
                                             )
                                             Text(
-                                                text = "Diagram autobusových linek a přestupů (T)",
+                                                text = tr(
+                                                    "Diagram autobusových linek a přestupů (T)",
+                                                    "Bus line diagram and transfers (T)"
+                                                ),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = BoardTextSecondary
                                             )
@@ -474,14 +498,17 @@ fun BoardTopBar(
                                     text = {
                                         Column {
                                             Text(
-                                                text = "Nápověda",
+                                                text = tr("Nápověda", "Help"),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 color = BoardTextPrimary,
                                                 softWrap = true,
                                                 maxLines = Int.MAX_VALUE
                                             )
                                             Text(
-                                                text = "Průvodce vyhledáváním, živými daty a mapou",
+                                                text = tr(
+                                                    "Průvodce vyhledáváním, živými daty a mapou",
+                                                    "Guide to search, live data & maps"
+                                                ),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = BoardTextSecondary,
                                                 softWrap = true,
@@ -506,13 +533,13 @@ fun BoardTopBar(
                                     text = {
                                         Column {
                                             Text(
-                                                text = "Aktualizovat jízdní řády GTFS",
+                                                text = tr("Aktualizovat jízdní řády GTFS", "Update GTFS timetables"),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 color = BoardTextPrimary
                                             )
                                             val subtitle = chromeState.gtfsLastUpdatedFormatted
-                                                ?.let { "Naposledy: $it" }
-                                                ?: "Stáhnout offline databázi TITSA"
+                                                ?.let { tr("Naposledy: $it", "Last: $it") }
+                                                ?: tr("Stáhnout offline databázi TITSA", "Download offline TITSA database")
                                             Text(
                                                 text = subtitle,
                                                 style = MaterialTheme.typography.labelSmall,
@@ -536,7 +563,7 @@ fun BoardTopBar(
                                 DropdownMenuItem(
                                     text = {
                                         Text(
-                                            text = "Ukončit aplikaci",
+                                            text = tr("Ukončit aplikaci", "Exit app"),
                                             style = MaterialTheme.typography.titleSmall,
                                             color = StatusMajorDelay
                                         )
@@ -564,7 +591,7 @@ fun BoardTopBar(
                         chromeState.dataSourceMode == DataSourceMode.LIVE_TITSA &&
                         chromeState.lastLiveUpdatedFormatted != null
                     ) {
-                        add("Živě: ${chromeState.lastLiveUpdatedFormatted}")
+                        add("${tr("Živě", "Live")}: ${chromeState.lastLiveUpdatedFormatted}")
                     }
                     chromeState.gtfsLastUpdatedFormatted?.let { updatedText ->
                         add("GTFS: $updatedText")
@@ -616,15 +643,22 @@ private fun GtfsSyncProgressBanner(
                     is GtfsSyncState.Downloading -> {
                         val pct = syncState.progressPercent
                         if (pct != null) {
-                            "Stahování jízdních řádů TITSA… $pct %"
+                            tr(
+                                "Stahování jízdních řádů TITSA… $pct %",
+                                "Downloading TITSA timetables… $pct %"
+                            )
                         } else {
                             val mb = syncState.bytesDownloaded / (1024.0 * 1024.0)
-                            "Stahování jízdních řádů TITSA… %.1f MB".format(mb)
+                            tr(
+                                "Stahování jízdních řádů TITSA… %.1f MB".format(mb),
+                                "Downloading TITSA timetables… %.1f MB".format(mb)
+                            )
                         }
                     }
                     is GtfsSyncState.Importing -> {
                         if (syncState.processedRows > 0) {
-                            "${syncState.stageLabel} (${syncState.processedRows} řádků)"
+                            val rowsWord = tr("řádků", "rows")
+                            "${syncState.stageLabel} (${syncState.processedRows} $rowsWord)"
                         } else {
                             syncState.stageLabel
                         }
@@ -702,8 +736,11 @@ private fun StationSelectorButton(
                 maxLines = Int.MAX_VALUE
             )
             Spacer(modifier = Modifier.height(1.dp))
+            val lang = LocalAppLanguage.current
+            val subtitleText = DynamicTextLocalizer.localizeStationSubtitle(selectedStation.subtitle, lang)
+                ?: DynamicTextLocalizer.localizeStationCity(selectedStation.city, lang)
             Text(
-                text = selectedStation.subtitle ?: selectedStation.city,
+                text = subtitleText,
                 style = MaterialTheme.typography.labelSmall,
                 color = BoardTextSecondary,
                 softWrap = true,
@@ -712,7 +749,7 @@ private fun StationSelectorButton(
         }
         Icon(
             imageVector = Icons.Outlined.KeyboardArrowDown,
-            contentDescription = "Vybrat stanici",
+            contentDescription = tr("Vybrat stanici", "Select station"),
             tint = BoardTextSecondary
         )
     }

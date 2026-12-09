@@ -29,6 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.DynamicTextLocalizer
+import cz.tenerife.doprava.core.i18n.LocalAppLanguage
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.model.DelayStatus
 import cz.tenerife.doprava.core.model.Departure
 import cz.tenerife.doprava.core.time.SystemCanaryClock
@@ -62,10 +65,11 @@ fun DepartureRowCard(
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val lang = LocalAppLanguage.current
     val scheduledFormatted = departure.scheduledDeparture.format(SystemCanaryClock.TIME_FORMATTER)
     val estimatedFormatted = departure.estimatedDeparture.format(SystemCanaryClock.TIME_FORMATTER)
     val minutesUntil = departure.minutesUntilDeparture(currentCanaryTime)
-    val countdownText = SystemCanaryClock.formatCountdown(minutesUntil)
+    val countdownText = SystemCanaryClock.formatCountdown(minutesUntil, lang)
     val countdownColor = when (departure.delayStatus) {
         DelayStatus.ON_TIME -> if (minutesUntil <= 5L) LedAmber else StatusOnTime
         DelayStatus.SLIGHT_DELAY -> StatusSlightDelay
@@ -112,7 +116,7 @@ fun DepartureRowCard(
                     )
                     if (departure.isLiveTracked && departure.delayMinutes > 0) {
                         Text(
-                            text = "oček. $estimatedFormatted",
+                            text = "${tr("oček.", "est.")} $estimatedFormatted",
                             style = BoardMonoStyles.platformNumber,
                             color = BoardTextSecondary,
                             maxLines = 1,
@@ -149,7 +153,7 @@ fun DepartureRowCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    PlatformPill(label = departure.platformLabel)
+                    PlatformPill(label = DynamicTextLocalizer.localizePlatformLabel(departure.platformLabel, lang))
                     DelayStatusBadge(
                         delayMinutes = departure.delayMinutes,
                         isLiveTracked = departure.isLiveTracked
@@ -167,9 +171,9 @@ fun DepartureRowCard(
                             Icons.Outlined.StarOutline
                         },
                         contentDescription = if (departure.isFavorite) {
-                            "Odebrat linku z oblíbených"
+                            tr("Odebrat linku z oblíbených", "Remove line from favorites")
                         } else {
-                            "Přidat linku do oblíbených"
+                            tr("Přidat linku do oblíbených", "Add line to favorites")
                         },
                         tint = if (departure.isFavorite) LedAmber else BoardTextMuted,
                         modifier = Modifier.size(20.dp)
@@ -185,7 +189,7 @@ fun DepartureRowCard(
                     DepartureTagsRow(tags = departure.tags)
                     departure.operatorNote?.let { note ->
                         Text(
-                            text = note,
+                            text = DynamicTextLocalizer.localizeTagOrZone(note, lang),
                             style = MaterialTheme.typography.bodyMedium,
                             color = BoardTextSecondary,
                             softWrap = true,

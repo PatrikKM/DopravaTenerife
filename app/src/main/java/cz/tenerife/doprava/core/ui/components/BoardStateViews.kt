@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.ui.theme.BoardBorder
 import cz.tenerife.doprava.core.ui.theme.BoardTextPrimary
 import cz.tenerife.doprava.core.ui.theme.BoardTextSecondary
@@ -29,9 +30,10 @@ import cz.tenerife.doprava.core.ui.theme.StatusMajorDelay
 
 @Composable
 fun BoardLoadingView(
-    message: String = "Načítám odjezdovou tabuli…",
+    message: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val resolvedMessage = message ?: tr("Načítám odjezdovou tabuli…", "Loading departure board…")
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -46,7 +48,7 @@ fun BoardLoadingView(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = message,
+            text = resolvedMessage,
             style = MaterialTheme.typography.bodyLarge,
             color = BoardTextSecondary,
             textAlign = TextAlign.Center
@@ -123,7 +125,7 @@ fun BoardErrorView(
         )
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = "Nepodařilo se načíst data",
+            text = tr("Nepodařilo se načíst data", "Failed to load data"),
             style = MaterialTheme.typography.titleMedium,
             color = BoardTextPrimary,
             textAlign = TextAlign.Center
@@ -141,7 +143,7 @@ fun BoardErrorView(
             colors = ButtonDefaults.outlinedButtonColors(contentColor = LedAmber),
             border = androidx.compose.foundation.BorderStroke(1.dp, BoardBorder)
         ) {
-            Text(text = "Zkusit znovu")
+            Text(text = tr("Zkusit znovu", "Retry"))
         }
     }
 }

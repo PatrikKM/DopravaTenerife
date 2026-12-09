@@ -3,6 +3,8 @@ package cz.tenerife.doprava.feature.board
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import cz.tenerife.doprava.core.i18n.AppLanguageState
+import cz.tenerife.doprava.core.i18n.tr
 import cz.tenerife.doprava.core.model.AppSettings
 import cz.tenerife.doprava.core.model.DataSourceMode
 import cz.tenerife.doprava.core.model.Departure
@@ -183,7 +185,11 @@ class DepartureBoardViewModel(
             }.catch { throwable ->
                 emit(
                     DepartureBoardUiState.Error(
-                        message = throwable.message ?: "Neočekávaná chyba při načítání odjezdů."
+                        message = throwable.message ?: tr(
+                            AppLanguageState.current,
+                            "Neočekávaná chyba při načítání odjezdů.",
+                            "Unexpected error while loading departures."
+                        )
                     )
                 )
             }
@@ -433,7 +439,11 @@ class DepartureBoardViewModel(
                     val errorMessage = if (syncState is GtfsSyncState.Error) {
                         syncState.message
                     } else {
-                        "Nepodařilo se stáhnout jízdní řády TITSA."
+                        tr(
+                            AppLanguageState.current,
+                            "Nepodařilo se stáhnout jízdní řády TITSA.",
+                            "Failed to download TITSA timetables."
+                        )
                     }
                     _syncErrorEvents.emit(errorMessage)
                 }
@@ -502,10 +512,19 @@ class DepartureBoardViewModel(
     ): DepartureBoardUiState {
         if (departures.isEmpty()) {
             val isMissingGtfs = mode != DataSourceMode.SIMULATION && lastUpdated == null
+            val lang = AppLanguageState.current
             val reason = if (isMissingGtfs) {
-                "V lokální databázi zatím nejsou staženy oficiální jízdní řády TITSA (GTFS). Stáhněte je jedním kliknutím pro plně offline odjezdy."
+                tr(
+                    lang,
+                    "V lokální databázi zatím nejsou staženy oficiální jízdní řády TITSA (GTFS). Stáhněte je jedním kliknutím pro plně offline odjezdy.",
+                    "Official TITSA timetables (GTFS) are not downloaded in the local database yet. Download them with one tap for full offline departures."
+                )
             } else {
-                "Pro stanici ${station.stationName} (${station.city}) nyní nejsou k dispozici žádné další odjezdy."
+                tr(
+                    lang,
+                    "Pro stanici ${station.stationName} (${station.city}) nyní nejsou k dispozici žádné další odjezdy.",
+                    "No more departures are currently available for ${station.stationName} (${station.city})."
+                )
             }
             return DepartureBoardUiState.Empty(
                 stationName = station.stationName,
