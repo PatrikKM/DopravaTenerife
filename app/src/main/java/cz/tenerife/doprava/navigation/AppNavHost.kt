@@ -1,7 +1,10 @@
 package cz.tenerife.doprava.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -9,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import cz.tenerife.doprava.core.di.AppContainer
+import cz.tenerife.doprava.core.model.StationConfig
 import cz.tenerife.doprava.feature.board.DepartureBoardRoute
 import cz.tenerife.doprava.feature.board.DepartureBoardViewModel
 import cz.tenerife.doprava.feature.detail.DepartureDetailRoute
@@ -16,6 +20,8 @@ import cz.tenerife.doprava.feature.detail.DepartureDetailViewModel
 import cz.tenerife.doprava.feature.help.HelpScreen
 import cz.tenerife.doprava.feature.lines.TitsaLinesRoute
 import cz.tenerife.doprava.feature.lines.TitsaLinesViewModel
+import cz.tenerife.doprava.feature.nearby.NearbyStopsRoute
+import cz.tenerife.doprava.feature.nearby.NearbyStopsViewModel
 import cz.tenerife.doprava.feature.settings.SettingsRoute
 import cz.tenerife.doprava.feature.settings.SettingsViewModel
 
@@ -31,7 +37,7 @@ fun AppNavHost(
         startDestination = DepartureBoardDestination,
         modifier = modifier
     ) {
-        composable<DepartureBoardDestination> {
+        composable<DepartureBoardDestination> { backStackEntry ->
             val boardViewModel: DepartureBoardViewModel = viewModel(
                 factory = DepartureBoardViewModel.factory(
                     stationRegistry = appContainer.stationRegistry,
@@ -42,6 +48,18 @@ fun AppNavHost(
                     gtfsDao = appContainer.gtfsDatabase.gtfsDao()
                 )
             )
+            val openStationId by backStackEntry.savedStateHandle
+                .getStateFlow<String?>("open_station_id", null)
+                .collectAsStateWithLifecycle()
+
+            LaunchedEffect(openStationId) {
+                val targetId = openStationId
+                if (targetId != null) {
+                    boardViewModel.onSelectStation(targetId)
+                    backStackEntry.savedStateHandle["open_station_id"] = null
+                }
+            }
+
             DepartureBoardRoute(
                 viewModel = boardViewModel,
                 onDepartureClick = { stationId, departureId ->
@@ -61,6 +79,11 @@ fun AppNavHost(
                 },
                 onTitsaLinesClick = {
                     navController.navigate(TitsaLinesDestination) {
+                        launchSingleTop = true
+                    }
+                },
+                onNearbyClick = {
+                    navController.navigate(NearbyStopsDestination) {
                         launchSingleTop = true
                     }
                 },
@@ -123,6 +146,51 @@ fun AppNavHost(
         composable<HelpDestination> {
             HelpScreen(
                 onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable<NearbyStopsDestination> {
+            val nearbyViewModel: NearbyStopsViewModel = viewModel(
+                factory = NearbyStopsViewModel.factory(
+                    deviceLocationProvider = appContainer.deviceLocationProvider,
+                    gtfsDao = appContainer.gtfsDatabase.gtfsDao()
+                )
+            )
+            NearbyStopsRoute(
+                viewModel = nearbyViewModel,
+                onBackClick = { navController.popBackStack() },
+                onOpenStopOnBoard = { stop ->
+                    val existing = appContainer.stationRegistry.getStations().firstOrNull { station ->
+                        station.id == stop.primaryStopId ||
+                            station.titsaStopIds.any { id -> id in stop.allStopIds || id in stop.allStopCodes }
+                    }
+                    val targetStationId = if (existing != null) {
+                        existing.id
+                    } else {
+                        val allCodes = (stop.allStopIds + stop.allStopCodes).distinct()
+                        val stationId = "nearby_${stop.primaryStopId}"
+                        appContainer.stationRegistry.registerAdHocStation(
+                            StationConfig(
+                                id = stationId,
+                                city = "Nejbližší zastávka",
+                                stationName = stop.name,
+                                titsaStopIds = allCodes,
+                                subtitle = if (stop.isBidirectional) {
+                                    "TITSA ${stop.allStopCodes.joinToString()} · Oba směry"
+                                } else {
+                                    "TITSA ${stop.stopCode} · Nejbližší zastávka"
+                                },
+                                isCustom = true
+                            )
+                        )
+                        stationId
+                    }
+                    navController.previousBackStackEntry?.savedStateHandle?.set(
+                        "open_station_id",
+                        targetStationId
+                    )
+                    navController.popBackStack()
+                }
             )
         }
     }

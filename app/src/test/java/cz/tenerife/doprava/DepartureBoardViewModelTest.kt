@@ -298,5 +298,8 @@ class DepartureBoardViewModelTest {
         override suspend fun getTripDepartureRow(tripId: String, stopSequence: Int) = rows.firstOrNull()
         override suspend fun getTripStopsFromSequence(tripId: String, fromStopSequence: Int) = emptyList<RawTripStopRow>()
         override suspend fun getFullTripStops(tripId: String) = emptyList<RawTripStopRow>()
+        override suspend fun getStopsWithCoordinates() = stops.filter { it.stopLat != null && it.stopLon != null }
+        override suspend fun getDepartingBusRoutesForStops(stopIds: List<String>) =
+            emptyList<cz.tenerife.doprava.data.local.gtfs.RawStopDepartingRouteRow>()
     }
 }

@@ -89,6 +89,9 @@ interface GtfsDao {
     @Query("SELECT * FROM gtfs_stops ORDER BY stopName ASC")
     suspend fun getAllStops(): List<GtfsStopEntity>
 
+    @Query("SELECT * FROM gtfs_stops WHERE stopLat IS NOT NULL AND stopLon IS NOT NULL")
+    suspend fun getStopsWithCoordinates(): List<GtfsStopEntity>
+
     @Query(
         """
         SELECT * FROM gtfs_stops
@@ -339,4 +342,32 @@ interface GtfsDao {
         """
     )
     suspend fun getFullTripStops(tripId: String): List<RawTripStopRow>
+
+    @Query(
+        """
+        SELECT
+            st.stopId AS stopId,
+            t.routeId AS routeId,
+            r.routeShortName AS routeShortName,
+            r.routeLongName AS routeLongName,
+            r.routeType AS routeType,
+            r.routeColor AS routeColor,
+            t.directionId AS directionId,
+            t.tripHeadsign AS tripHeadsign,
+            st.tripId AS tripId,
+            st.stopSequence AS boardingSequence
+        FROM gtfs_stop_times st
+        INNER JOIN gtfs_trips t ON st.tripId = t.tripId
+        INNER JOIN gtfs_routes r ON t.routeId = r.routeId
+        WHERE st.stopId IN (:stopIds)
+          AND r.routeType = 3
+          AND st.pickupType != 1
+          AND EXISTS (
+              SELECT 1 FROM gtfs_stop_times next_st
+              WHERE next_st.tripId = st.tripId AND next_st.stopSequence > st.stopSequence
+          )
+        GROUP BY st.stopId, t.routeId, COALESCE(t.directionId, -1), COALESCE(t.tripHeadsign, '')
+        """
+    )
+    suspend fun getDepartingBusRoutesForStops(stopIds: List<String>): List<RawStopDepartingRouteRow>
 }

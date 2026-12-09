@@ -500,5 +500,9 @@ class GtfsDepartureRepositoryTest {
                 )
             }
         }
+
+        override suspend fun getStopsWithCoordinates() = stops.filter { it.stopLat != null && it.stopLon != null }
+        override suspend fun getDepartingBusRoutesForStops(stopIds: List<String>) =
+            emptyList<cz.tenerife.doprava.data.local.gtfs.RawStopDepartingRouteRow>()
     }
 }

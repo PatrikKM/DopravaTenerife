@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.DirectionsBus
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Button
@@ -97,6 +98,7 @@ fun DepartureBoardRoute(
     onDepartureClick: (stationId: String, departureId: String) -> Unit,
     onSettingsClick: () -> Unit,
     onTitsaLinesClick: () -> Unit = {},
+    onNearbyClick: () -> Unit = {},
     onHelpClick: () -> Unit = {},
     onExitApp: () -> Unit = {}
 ) {
@@ -162,6 +164,7 @@ fun DepartureBoardRoute(
         onDownloadGtfsClick = viewModel::onSyncGtfs,
         onSettingsClick = onSettingsClick,
         onTitsaLinesClick = onTitsaLinesClick,
+        onNearbyClick = onNearbyClick,
         onHelpClick = onHelpClick,
         onExitApp = onExitApp,
         onPreviewSimulationClick = viewModel::onEnableSimulationPreview,
@@ -210,6 +213,7 @@ fun DepartureBoardScreen(
     onDownloadGtfsClick: () -> Unit,
     onSettingsClick: () -> Unit = {},
     onTitsaLinesClick: () -> Unit = {},
+    onNearbyClick: () -> Unit = {},
     onHelpClick: () -> Unit = {},
     onExitApp: () -> Unit = {},
     onPreviewSimulationClick: () -> Unit,
@@ -253,6 +257,7 @@ fun DepartureBoardScreen(
                     onSyncGtfsClick = onDownloadGtfsClick,
                     onSettingsClick = onSettingsClick,
                     onTitsaLinesClick = onTitsaLinesClick,
+                    onNearbyClick = onNearbyClick,
                     onHelpClick = onHelpClick,
                     onExitApp = onExitApp
                 )
@@ -274,6 +279,7 @@ fun DepartureBoardScreen(
                     onOpenSearchResult = onOpenSearchResult,
                     onDownloadGtfsClick = onDownloadGtfsClick,
                     onOpenTitsaLinesClick = onTitsaLinesClick,
+                    onOpenNearbyClick = onNearbyClick,
                     onOpenHelpClick = onHelpClick
                 )
                 return@Column
@@ -438,6 +444,7 @@ private fun StationSearchHomeContent(
     onOpenSearchResult: (StationSearchResult) -> Unit,
     onDownloadGtfsClick: () -> Unit,
     onOpenTitsaLinesClick: () -> Unit,
+    onOpenNearbyClick: () -> Unit,
     onOpenHelpClick: () -> Unit
 ) {
     val focusManager = LocalFocusManager.current
@@ -600,6 +607,53 @@ private fun StationSearchHomeContent(
                 }
             }
         } else {
+            item(key = "nearby_location_shortcut") {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onOpenNearbyClick),
+                    color = BoardSurface,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, LedAmber.copy(alpha = 0.65f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.MyLocation,
+                            contentDescription = null,
+                            tint = LedAmber,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Moje poloha – 3 nejbližší zastávky",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = BoardTextPrimary,
+                                softWrap = true,
+                                maxLines = Int.MAX_VALUE
+                            )
+                            Text(
+                                text = "GPS na Tenerife nebo Demo · diagram linek a pěší trasa",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BoardTextSecondary,
+                                softWrap = true,
+                                maxLines = Int.MAX_VALUE
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = LedAmber
+                        )
+                    }
+                }
+            }
             item(key = "titsa_lines_shortcut") {
                 Surface(
                     modifier = Modifier

@@ -6,6 +6,8 @@ import cz.tenerife.doprava.core.time.SystemCanaryClock
 import cz.tenerife.doprava.data.gtfs.GtfsSyncController
 import cz.tenerife.doprava.data.gtfs.GtfsSyncManager
 import cz.tenerife.doprava.data.local.gtfs.GtfsDatabase
+import cz.tenerife.doprava.data.location.AndroidDeviceLocationProvider
+import cz.tenerife.doprava.data.location.DeviceLocationProvider
 import cz.tenerife.doprava.data.preferences.DataStoreUserPreferencesRepository
 import cz.tenerife.doprava.data.remote.TitsaLiveDataSource
 import cz.tenerife.doprava.data.remote.TitsaLiveScraper
@@ -47,6 +49,10 @@ class AppContainer(context: Context) {
 
     val gtfsBackgroundScheduler: GtfsBackgroundScheduler by lazy {
         WorkManagerGtfsScheduler(appContext)
+    }
+
+    val deviceLocationProvider: DeviceLocationProvider by lazy {
+        AndroidDeviceLocationProvider(appContext)
     }
 
     private val gtfsOkHttpClient: OkHttpClient by lazy {

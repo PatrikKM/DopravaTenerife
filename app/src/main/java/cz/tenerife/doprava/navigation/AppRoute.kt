@@ -21,4 +21,7 @@ data object SettingsDestination
 data object TitsaLinesDestination
 
 @Serializable
+data object NearbyStopsDestination
+
+@Serializable
 data object HelpDestination

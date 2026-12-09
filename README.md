@@ -3,6 +3,7 @@
 Nativní Android aplikace pro sledování odjezdů autobusů **TITSA** na ostrově Tenerife bez závislosti na placených API klíčích.
 
 ## Hlavní funkce
+- **Moje poloha & Demo režim:** Bez placených API vyhledá 3 nejbližší odjíždějící autobusové zastávky na Tenerife, po rozkliknutí vykreslí diagram cílových tras včetně přestupů `(T)` (s podporou celé obrazovky) a nabídne pěší navigaci v Google Mapách. Mimo ostrov lze jedním klepnutím spustit **Demo** s náhodnou polohou na Tenerife.
 - **Chytré vyhledávání a obousměrné zastávky:** Výchozí obrazovka vyhledávání s tlačítkem **← Zpět** i **Ukončit**, vyhledáváním bez diakritiky a bez ohledu na vložená slova (např. *„Punta hidalgo“* -> *„PUNTA DEL HIDALGO“*) a automatickým seskupením protisměrných zastávek (`Oba směry`) i nástupišť (`Zast.` / `Dársena`).
 - **Odjezdová tabule (Offline GTFS + Živě):** Lokální Room databáze stažená z oficiálního GTFS balíku TITSA kombinovaná s živými odpočty z veřejného webu TITSA a automatickým výpočtem zpoždění.
 - **Detail spoje:** Kompletní trasa zastávek s časovou osou (včetně nočních spojů nad `24:00:00`), celková doba jízdy, nástupiště (Dársena) a následujících 5 odjezdů téže linky ve stejném směru.

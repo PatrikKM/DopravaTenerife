@@ -169,5 +169,8 @@ class HybridDepartureRepositoryTest {
         override suspend fun getTripDepartureRow(tripId: String, stopSequence: Int) = row
         override suspend fun getTripStopsFromSequence(tripId: String, fromStopSequence: Int) = emptyList<RawTripStopRow>()
         override suspend fun getFullTripStops(tripId: String) = emptyList<RawTripStopRow>()
+        override suspend fun getStopsWithCoordinates() = emptyList<GtfsStopEntity>()
+        override suspend fun getDepartingBusRoutesForStops(stopIds: List<String>) =
+            emptyList<cz.tenerife.doprava.data.local.gtfs.RawStopDepartingRouteRow>()
     }
 }

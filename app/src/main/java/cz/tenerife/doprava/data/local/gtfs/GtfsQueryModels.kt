@@ -40,3 +40,20 @@ data class RawTripStopRow(
     val stopLat: Double? = null,
     val stopLon: Double? = null
 )
+
+/**
+ * Projection representing one bus line/direction departing from a GTFS stop,
+ * paired with a sample trip ID used to expand its onward stop sequence.
+ */
+data class RawStopDepartingRouteRow(
+    val stopId: String,
+    val routeId: String,
+    val routeShortName: String,
+    val routeLongName: String,
+    val routeType: Int,
+    val routeColor: String?,
+    val directionId: Int?,
+    val tripHeadsign: String?,
+    val tripId: String,
+    val boardingSequence: Int
+)

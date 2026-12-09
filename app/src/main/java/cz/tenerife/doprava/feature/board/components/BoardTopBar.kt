@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.DirectionsBus
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
@@ -89,6 +90,7 @@ fun BoardTopBar(
     onSyncGtfsClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onTitsaLinesClick: () -> Unit = {},
+    onNearbyClick: () -> Unit = {},
     onHelpClick: () -> Unit = {},
     onExitApp: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -410,6 +412,37 @@ fun BoardTopBar(
                                 onDismissRequest = { actionsMenuExpanded = false },
                                 modifier = Modifier.background(BoardSurfaceElevated)
                             ) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(
+                                                text = "Moje poloha",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = BoardTextPrimary,
+                                                softWrap = true,
+                                                maxLines = Int.MAX_VALUE
+                                            )
+                                            Text(
+                                                text = "3 nejbližší zastávky, diagram a pěší trasa",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = BoardTextSecondary,
+                                                softWrap = true,
+                                                maxLines = Int.MAX_VALUE
+                                            )
+                                        }
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.MyLocation,
+                                            contentDescription = null,
+                                            tint = LedAmber
+                                        )
+                                    },
+                                    onClick = {
+                                        actionsMenuExpanded = false
+                                        onNearbyClick()
+                                    }
+                                )
                                 DropdownMenuItem(
                                     text = {
                                         Column {

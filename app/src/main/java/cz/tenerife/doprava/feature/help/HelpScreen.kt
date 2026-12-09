@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.DirectionsBus
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Schedule
@@ -316,6 +317,26 @@ fun HelpScreen(
                 }
             }
 
+            item(key = "nearby_location_section") {
+                HelpSectionCard(
+                    icon = Icons.Outlined.MyLocation,
+                    title = "Moje poloha a Demo režim"
+                ) {
+                    HelpBullet(
+                        label = "3 nejbližší odjíždějící zastávky",
+                        description = "Pokud se nacházíte na Tenerife, tlačítko Moje poloha zobrazí 3 nejbližší zastávky, odkud skutečně odjíždějí autobusy, včetně vzdálenosti a odhadu chůze."
+                    )
+                    HelpBullet(
+                        label = "Kam se dostanete + Google Mapy",
+                        description = "Po rozkliknutí zastávky uvidíte diagram dosažitelných tras, čísla linek a konečné zastávky. Tlačítko Trasa pěšky otevře navigaci v Google Mapách (bez placených API)."
+                    )
+                    HelpBullet(
+                        label = "Demo mimo ostrov Tenerife",
+                        description = "Pokud jste mimo Tenerife (například v ČR), aplikace umožní spustit Demo, náhodně vybere místo na ostrově a předvede plnou funkčnost včetně pěší trasy."
+                    )
+                }
+            }
+
             item(key = "favorites_controls_section") {
                 HelpSectionCard(
                     icon = Icons.Outlined.Star,
@@ -357,7 +378,7 @@ fun HelpScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Doprava Tenerife • Verze 1.2.0 • Otevřený projekt bez placených API",
+                            text = "Doprava Tenerife • Verze 1.3.0 • Otevřený projekt bez placených API",
                             style = MaterialTheme.typography.labelMedium,
                             color = BoardTextMuted,
                             softWrap = true,
