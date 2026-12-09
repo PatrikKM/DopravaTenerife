@@ -4,6 +4,7 @@ import cz.tenerife.doprava.core.i18n.AppLanguage
 import cz.tenerife.doprava.core.model.AppSettings
 import cz.tenerife.doprava.core.model.LiveRefreshInterval
 import cz.tenerife.doprava.core.model.StationConfig
+import cz.tenerife.doprava.core.model.WalkingMapApp
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -18,6 +19,7 @@ interface UserPreferencesRepository {
     suspend fun setAutoGtfsWifiSyncEnabled(enabled: Boolean)
     suspend fun setLiveRefreshInterval(interval: LiveRefreshInterval)
     suspend fun setAppLanguage(language: AppLanguage)
+    suspend fun setWalkingMapApp(app: WalkingMapApp)
     suspend fun addCustomStation(
         stopId: String,
         stopCode: String?,

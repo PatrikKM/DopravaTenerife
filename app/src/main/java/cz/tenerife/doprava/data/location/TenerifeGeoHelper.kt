@@ -112,4 +112,21 @@ object TenerifeGeoHelper {
             "https://www.google.com/maps/dir/?api=1&destination=$dLat,$dLon&travelmode=walking"
         }
     }
+
+    fun buildMapyComWalkingUri(
+        destinationLat: Double,
+        destinationLon: Double,
+        originLat: Double? = null,
+        originLon: Double? = null
+    ): String {
+        val dLon = String.format(Locale.US, "%.6f", destinationLon)
+        val dLat = String.format(Locale.US, "%.6f", destinationLat)
+        return if (originLat != null && originLon != null) {
+            val oLon = String.format(Locale.US, "%.6f", originLon)
+            val oLat = String.format(Locale.US, "%.6f", originLat)
+            "https://mapy.com/fnc/v1/route?mapset=outdoor&start=$oLon,$oLat&end=$dLon,$dLat&routeType=foot_fast"
+        } else {
+            "https://mapy.com/fnc/v1/route?mapset=outdoor&end=$dLon,$dLat&routeType=foot_fast"
+        }
+    }
 }

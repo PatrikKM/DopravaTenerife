@@ -195,7 +195,8 @@ fun AppNavHost(
             val nearbyViewModel: NearbyStopsViewModel = viewModel(
                 factory = NearbyStopsViewModel.factory(
                     deviceLocationProvider = appContainer.deviceLocationProvider,
-                    gtfsDao = appContainer.gtfsDatabase.gtfsDao()
+                    gtfsDao = appContainer.gtfsDatabase.gtfsDao(),
+                    userPreferencesRepository = appContainer.userPreferencesRepository
                 )
             )
             NearbyStopsRoute(

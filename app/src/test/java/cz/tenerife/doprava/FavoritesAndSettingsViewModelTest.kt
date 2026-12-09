@@ -166,6 +166,10 @@ class FavoritesAndSettingsViewModelTest {
             state.value = state.value.copy(language = language)
         }
 
+        override suspend fun setWalkingMapApp(app: cz.tenerife.doprava.core.model.WalkingMapApp) {
+            state.value = state.value.copy(walkingMapApp = app)
+        }
+
         override suspend fun addCustomStation(
             stopId: String,
             stopCode: String?,

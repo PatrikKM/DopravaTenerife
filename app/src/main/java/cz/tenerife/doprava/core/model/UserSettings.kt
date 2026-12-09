@@ -29,6 +29,28 @@ enum class LiveRefreshInterval(
     }
 }
 
+enum class WalkingMapApp(val code: String) {
+    GOOGLE_MAPS("google_maps"),
+    MAPY_COM("mapy_com");
+
+    fun localizedLabel(lang: AppLanguage = AppLanguage.CS): String = when (this) {
+        GOOGLE_MAPS -> tr(lang, "Google Mapy", "Google Maps")
+        MAPY_COM -> "Mapy.com"
+    }
+
+    fun localizedChipLabel(lang: AppLanguage = AppLanguage.CS): String = when (this) {
+        GOOGLE_MAPS -> tr(lang, "Google Mapy", "Google Maps")
+        MAPY_COM -> "Mapy.com (Mapy.cz)"
+    }
+
+    companion object {
+        fun fromCode(code: String?): WalkingMapApp {
+            return entries.firstOrNull { it.code.equals(code?.trim(), ignoreCase = true) }
+                ?: GOOGLE_MAPS
+        }
+    }
+}
+
 /**
  * Persistent user settings and personalization state backed by Preferences DataStore.
  */
@@ -38,7 +60,8 @@ data class AppSettings(
     val autoGtfsWifiSyncEnabled: Boolean = true,
     val liveRefreshInterval: LiveRefreshInterval = LiveRefreshInterval.SECONDS_45,
     val customStations: List<StationConfig> = emptyList(),
-    val language: AppLanguage = AppLanguage.CS
+    val language: AppLanguage = AppLanguage.CS,
+    val walkingMapApp: WalkingMapApp = WalkingMapApp.GOOGLE_MAPS
 ) {
     fun isLineFavorite(lineNumber: String): Boolean {
         return normalizeLineKey(lineNumber) in favoriteLines

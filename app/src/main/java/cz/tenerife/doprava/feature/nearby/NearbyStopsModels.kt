@@ -1,5 +1,6 @@
 package cz.tenerife.doprava.feature.nearby
 
+import cz.tenerife.doprava.core.model.WalkingMapApp
 import cz.tenerife.doprava.data.location.GeoPoint
 import cz.tenerife.doprava.feature.lines.RouteDiagramStop
 
@@ -75,5 +76,6 @@ data class NearbyStopsUiState(
     val status: NearbyStopsStatus = NearbyStopsStatus.Initial,
     val expandedStopId: String? = null,
     val selectedRouteKey: String? = null,
-    val isDiagramFullScreen: Boolean = false
+    val isDiagramFullScreen: Boolean = false,
+    val preferredWalkingMapApp: WalkingMapApp = WalkingMapApp.GOOGLE_MAPS
 )

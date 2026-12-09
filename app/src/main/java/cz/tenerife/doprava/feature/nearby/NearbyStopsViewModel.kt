@@ -5,27 +5,41 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import cz.tenerife.doprava.core.i18n.AppLanguageState
 import cz.tenerife.doprava.core.i18n.tr
+import cz.tenerife.doprava.core.model.WalkingMapApp
 import cz.tenerife.doprava.data.local.gtfs.GtfsDao
 import cz.tenerife.doprava.data.location.DeviceLocationProvider
 import cz.tenerife.doprava.data.location.GeoPoint
 import cz.tenerife.doprava.data.location.LocationResult
 import cz.tenerife.doprava.data.location.TenerifeGeoHelper
+import cz.tenerife.doprava.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class NearbyStopsViewModel(
     private val deviceLocationProvider: DeviceLocationProvider,
     private val repository: NearbyStopsRepository,
+    private val userPreferencesRepository: UserPreferencesRepository? = null,
     coroutineScopeOverride: CoroutineScope? = null
 ) : ViewModel() {
 
     private val activeScope: CoroutineScope = coroutineScopeOverride ?: viewModelScope
     private val _uiState = MutableStateFlow(NearbyStopsUiState())
     val uiState: StateFlow<NearbyStopsUiState> = _uiState.asStateFlow()
+
+    init {
+        userPreferencesRepository?.let { prefsRepo ->
+            activeScope.launch {
+                prefsRepo.settingsFlow.collectLatest { settings ->
+                    _uiState.update { it.copy(preferredWalkingMapApp = settings.walkingMapApp) }
+                }
+            }
+        }
+    }
 
     fun hasLocationPermission(): Boolean = deviceLocationProvider.hasLocationPermission()
 
@@ -222,6 +236,15 @@ class NearbyStopsViewModel(
         _uiState.update { it.copy(isDiagramFullScreen = false) }
     }
 
+    fun onSelectWalkingMapApp(app: WalkingMapApp) {
+        _uiState.update { it.copy(preferredWalkingMapApp = app) }
+        userPreferencesRepository?.let { prefsRepo ->
+            activeScope.launch {
+                prefsRepo.setWalkingMapApp(app)
+            }
+        }
+    }
+
     private suspend fun loadNearestStopsForPoint(
         point: GeoPoint,
         mode: NearbyLocationMode
@@ -261,13 +284,15 @@ class NearbyStopsViewModel(
     companion object {
         fun factory(
             deviceLocationProvider: DeviceLocationProvider,
-            gtfsDao: GtfsDao
+            gtfsDao: GtfsDao,
+            userPreferencesRepository: UserPreferencesRepository? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 return NearbyStopsViewModel(
                     deviceLocationProvider = deviceLocationProvider,
-                    repository = NearbyStopsRepository(gtfsDao = gtfsDao)
+                    repository = NearbyStopsRepository(gtfsDao = gtfsDao),
+                    userPreferencesRepository = userPreferencesRepository
                 ) as T
             }
         }

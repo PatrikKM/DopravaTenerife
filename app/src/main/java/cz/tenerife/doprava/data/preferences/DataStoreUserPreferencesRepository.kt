@@ -15,6 +15,7 @@ import cz.tenerife.doprava.core.i18n.AppLanguageState
 import cz.tenerife.doprava.core.model.AppSettings
 import cz.tenerife.doprava.core.model.LiveRefreshInterval
 import cz.tenerife.doprava.core.model.StationConfig
+import cz.tenerife.doprava.core.model.WalkingMapApp
 import cz.tenerife.doprava.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -67,7 +68,8 @@ class DataStoreUserPreferencesRepository(
                 autoGtfsWifiSyncEnabled = prefs[KEY_AUTO_GTFS_WIFI_SYNC] ?: true,
                 liveRefreshInterval = LiveRefreshInterval.fromSeconds(refreshSeconds),
                 customStations = customStations,
-                language = language
+                language = language,
+                walkingMapApp = WalkingMapApp.fromCode(prefs[KEY_WALKING_MAP_APP])
             )
         }
         .flowOn(Dispatchers.IO)
@@ -116,6 +118,14 @@ class DataStoreUserPreferencesRepository(
         withContext(Dispatchers.IO) {
             context.userPreferencesDataStore.edit { prefs ->
                 prefs[KEY_APP_LANGUAGE] = language.code
+            }
+        }
+    }
+
+    override suspend fun setWalkingMapApp(app: WalkingMapApp) {
+        withContext(Dispatchers.IO) {
+            context.userPreferencesDataStore.edit { prefs ->
+                prefs[KEY_WALKING_MAP_APP] = app.code
             }
         }
     }
@@ -217,5 +227,6 @@ class DataStoreUserPreferencesRepository(
         private val KEY_LIVE_REFRESH_SECONDS = intPreferencesKey("live_refresh_seconds")
         private val KEY_CUSTOM_STATIONS = stringPreferencesKey("custom_stations_json")
         private val KEY_APP_LANGUAGE = stringPreferencesKey("app_language")
+        private val KEY_WALKING_MAP_APP = stringPreferencesKey("walking_map_app")
     }
 }

@@ -82,6 +82,7 @@ import cz.tenerife.doprava.core.i18n.AppLanguageState
 import cz.tenerife.doprava.core.i18n.LocalAppLanguage
 import cz.tenerife.doprava.core.i18n.LocalToggleAppLanguage
 import cz.tenerife.doprava.core.i18n.tr
+import cz.tenerife.doprava.core.model.WalkingMapApp
 import cz.tenerife.doprava.core.ui.components.LanguageFlagButton
 import cz.tenerife.doprava.core.ui.components.LineNumberBadge
 import cz.tenerife.doprava.core.ui.theme.BoardBackground
@@ -172,10 +173,16 @@ fun NearbyStopsRoute(
         onSelectRouteFilter = viewModel::onSelectRouteFilter,
         onOpenDiagramFullScreen = viewModel::onOpenDiagramFullScreen,
         onCloseDiagramFullScreen = viewModel::onCloseDiagramFullScreen,
-        onWalkInGoogleMapsClick = { stop, ready ->
-            val origin = if (ready.mode == NearbyLocationMode.DEMO_RANDOM) ready.currentPoint else null
-            val launched = GoogleMapsWalkingLauncher.openWalkingDirections(
+        onSelectWalkingMapApp = viewModel::onSelectWalkingMapApp,
+        onWalkWithMapAppClick = { stop, ready, mapApp ->
+            val origin = when (mapApp) {
+                WalkingMapApp.GOOGLE_MAPS ->
+                    if (ready.mode == NearbyLocationMode.DEMO_RANDOM) ready.currentPoint else null
+                WalkingMapApp.MAPY_COM -> ready.currentPoint
+            }
+            val launched = GoogleMapsWalkingLauncher.openWalkingDirectionsForApp(
                 context = context,
+                app = mapApp,
                 destinationLat = stop.latitude,
                 destinationLon = stop.longitude,
                 originLat = origin?.latitude,
@@ -186,8 +193,8 @@ fun NearbyStopsRoute(
                     snackbarHostState.showSnackbar(
                         tr(
                             AppLanguageState.current,
-                            "Na zařízení chybí aplikace Google Mapy ani prohlížeč.",
-                            "Google Maps and a web browser are missing on this device."
+                            "Na zařízení chybí mapová aplikace ani prohlížeč.",
+                            "No map application or web browser found on this device."
                         )
                     )
                 }
@@ -209,7 +216,8 @@ fun NearbyStopsScreen(
     onSelectRouteFilter: (String?) -> Unit,
     onOpenDiagramFullScreen: () -> Unit,
     onCloseDiagramFullScreen: () -> Unit,
-    onWalkInGoogleMapsClick: (NearbyStopItem, NearbyStopsStatus.Ready) -> Unit,
+    onSelectWalkingMapApp: (WalkingMapApp) -> Unit,
+    onWalkWithMapAppClick: (NearbyStopItem, NearbyStopsStatus.Ready, WalkingMapApp) -> Unit,
     onOpenStopOnBoard: (NearbyStopItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -444,7 +452,8 @@ fun NearbyStopsScreen(
                         onToggleStopExpanded = onToggleStopExpanded,
                         onSelectRouteFilter = onSelectRouteFilter,
                         onOpenDiagramFullScreen = onOpenDiagramFullScreen,
-                        onWalkInGoogleMapsClick = { stop -> onWalkInGoogleMapsClick(stop, status) },
+                        onSelectWalkingMapApp = onSelectWalkingMapApp,
+                        onWalkWithMapAppClick = { stop, app -> onWalkWithMapAppClick(stop, status, app) },
                         onOpenStopOnBoard = onOpenStopOnBoard
                     )
 
@@ -456,8 +465,9 @@ fun NearbyStopsScreen(
                             ready = status,
                             stop = expandedStop,
                             selectedRouteKey = uiState.selectedRouteKey,
+                            preferredWalkingMapApp = uiState.preferredWalkingMapApp,
                             onSelectRouteFilter = onSelectRouteFilter,
-                            onWalkInGoogleMapsClick = { onWalkInGoogleMapsClick(expandedStop, status) },
+                            onWalkWithMapAppClick = { app -> onWalkWithMapAppClick(expandedStop, status, app) },
                             onDismiss = onCloseDiagramFullScreen
                         )
                     }
@@ -582,7 +592,8 @@ private fun NearbyReadyContent(
     onToggleStopExpanded: (String) -> Unit,
     onSelectRouteFilter: (String?) -> Unit,
     onOpenDiagramFullScreen: () -> Unit,
-    onWalkInGoogleMapsClick: (NearbyStopItem) -> Unit,
+    onSelectWalkingMapApp: (WalkingMapApp) -> Unit,
+    onWalkWithMapAppClick: (NearbyStopItem, WalkingMapApp) -> Unit,
     onOpenStopOnBoard: (NearbyStopItem) -> Unit
 ) {
     LazyColumn(
@@ -754,6 +765,55 @@ private fun NearbyReadyContent(
                             }
                         }
                     }
+
+                    HorizontalDivider(color = BoardDivider)
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = tr(
+                                "Pěší navigace k zastávce (bez API):",
+                                "Walking navigation to stop (zero API):"
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = BoardTextSecondary,
+                            softWrap = true,
+                            maxLines = Int.MAX_VALUE
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            WalkingMapApp.entries.forEach { app ->
+                                val selected = uiState.preferredWalkingMapApp == app
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { onSelectWalkingMapApp(app) },
+                                    label = {
+                                        Text(
+                                            text = app.localizedChipLabel(lang),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            softWrap = true,
+                                            maxLines = Int.MAX_VALUE
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = BoardSurfaceElevated,
+                                        labelColor = BoardTextSecondary,
+                                        selectedContainerColor = LedAmberContainer,
+                                        selectedLabelColor = LedAmber
+                                    ),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = selected,
+                                        borderColor = BoardBorder,
+                                        selectedBorderColor = LedAmber
+                                    ),
+                                    modifier = Modifier.align(Alignment.CenterVertically)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -772,8 +832,8 @@ private fun NearbyReadyContent(
                 )
                 Text(
                     text = tr(
-                        "Rozkliknutím zastávky zobrazíte, kam se odsud dostanete (diagram, linky, trasy) a pěší navigaci v Google Mapách.",
-                        "Tap a stop to view reachable destinations (diagram, bus numbers, routes) and walking directions in Google Maps."
+                        "Rozkliknutím zastávky zobrazíte, kam se odsud dostanete (diagram, linky, trasy) a pěší navigaci (Google Mapy / Mapy.com).",
+                        "Tap a stop to view reachable destinations (diagram, bus numbers, routes) and walking directions (Google Maps / Mapy.com)."
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = BoardTextSecondary,
@@ -790,10 +850,11 @@ private fun NearbyReadyContent(
                     userPoint = ready.currentPoint,
                     isExpanded = uiState.expandedStopId == stop.primaryStopId,
                     selectedRouteKey = if (uiState.expandedStopId == stop.primaryStopId) uiState.selectedRouteKey else null,
+                    preferredWalkingMapApp = uiState.preferredWalkingMapApp,
                     onToggleExpand = { onToggleStopExpanded(stop.primaryStopId) },
                     onSelectRouteFilter = onSelectRouteFilter,
                     onOpenDiagramFullScreen = onOpenDiagramFullScreen,
-                    onWalkInGoogleMapsClick = { onWalkInGoogleMapsClick(stop) },
+                    onWalkWithMapAppClick = { app -> onWalkWithMapAppClick(stop, app) },
                     onOpenStopOnBoard = { onOpenStopOnBoard(stop) }
                 )
             }
@@ -812,10 +873,11 @@ private fun NearbyStopCard(
     userPoint: cz.tenerife.doprava.data.location.GeoPoint,
     isExpanded: Boolean,
     selectedRouteKey: String?,
+    preferredWalkingMapApp: WalkingMapApp,
     onToggleExpand: () -> Unit,
     onSelectRouteFilter: (String?) -> Unit,
     onOpenDiagramFullScreen: () -> Unit,
-    onWalkInGoogleMapsClick: () -> Unit,
+    onWalkWithMapAppClick: (WalkingMapApp) -> Unit,
     onOpenStopOnBoard: () -> Unit
 ) {
     Surface(
@@ -973,14 +1035,20 @@ private fun NearbyStopCard(
                 ) {
                     HorizontalDivider(color = BoardDivider)
 
-                    // Primary stop actions: Walking in Google Maps + Departure Board
+                    // Primary stop actions: Walking (Google Maps / Mapy.com) + Departure Board
+                    val cardLang = LocalAppLanguage.current
+                    val alternateMapApp = if (preferredWalkingMapApp == WalkingMapApp.GOOGLE_MAPS) {
+                        WalkingMapApp.MAPY_COM
+                    } else {
+                        WalkingMapApp.GOOGLE_MAPS
+                    }
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
-                            onClick = onWalkInGoogleMapsClick,
+                            onClick = { onWalkWithMapAppClick(preferredWalkingMapApp) },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = LedAmber,
                                 contentColor = BoardBackground
@@ -994,8 +1062,33 @@ private fun NearbyStopCard(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = tr("Trasa pěšky (Google Mapy)", "Walk (Google Maps)"),
+                                text = tr(
+                                    "Pěšky (${preferredWalkingMapApp.localizedLabel(cardLang)})",
+                                    "Walk (${preferredWalkingMapApp.localizedLabel(cardLang)})"
+                                ),
                                 fontWeight = FontWeight.Bold,
+                                softWrap = true,
+                                maxLines = Int.MAX_VALUE
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = { onWalkWithMapAppClick(alternateMapApp) },
+                            border = BorderStroke(1.dp, LedAmber.copy(alpha = 0.65f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = LedAmber),
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.NearMe,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = tr(
+                                    "Pěšky (${alternateMapApp.localizedLabel(cardLang)})",
+                                    "Walk (${alternateMapApp.localizedLabel(cardLang)})"
+                                ),
                                 softWrap = true,
                                 maxLines = Int.MAX_VALUE
                             )
@@ -1321,8 +1414,9 @@ private fun FullScreenReachabilityDialog(
     ready: NearbyStopsStatus.Ready,
     stop: NearbyStopItem,
     selectedRouteKey: String?,
+    preferredWalkingMapApp: WalkingMapApp,
     onSelectRouteFilter: (String?) -> Unit,
-    onWalkInGoogleMapsClick: () -> Unit,
+    onWalkWithMapAppClick: (WalkingMapApp) -> Unit,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -1424,8 +1518,9 @@ private fun FullScreenReachabilityDialog(
                                     modifier = Modifier.align(Alignment.CenterVertically)
                                 )
                             }
+                            val dialogLang = LocalAppLanguage.current
                             OutlinedButton(
-                                onClick = onWalkInGoogleMapsClick,
+                                onClick = { onWalkWithMapAppClick(preferredWalkingMapApp) },
                                 border = BorderStroke(1.dp, LedAmber),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = LedAmber),
                                 modifier = Modifier.align(Alignment.CenterVertically)
@@ -1436,7 +1531,7 @@ private fun FullScreenReachabilityDialog(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(tr("Google Mapy", "Google Maps"))
+                                Text(preferredWalkingMapApp.localizedLabel(dialogLang))
                             }
                         }
                         HorizontalDivider(color = BoardBorder)

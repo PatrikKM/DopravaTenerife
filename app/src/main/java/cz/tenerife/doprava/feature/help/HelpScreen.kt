@@ -397,12 +397,12 @@ fun HelpScreen(
                     )
                     HelpBullet(
                         label = tr(
-                            "Kam se dostanete + Google Mapy",
-                            "Destinations + Google Maps walk"
+                            "Kam se dostanete + Google Mapy / Mapy.com",
+                            "Destinations + Google Maps / Mapy.com"
                         ),
                         description = tr(
-                            "Po rozkliknutí zastávky uvidíte diagram dosažitelných tras, čísla linek a konečné zastávky. Tlačítko Trasa pěšky otevře navigaci v Google Mapách (bez placených API).",
-                            "Expand any stop to inspect its destination diagram, departing bus numbers, and routes. Tap Walk (Google Maps) to launch walking navigation without paid APIs."
+                            "Po rozkliknutí zastávky uvidíte diagram dosažitelných tras, čísla linek a konečné zastávky. Zvolit si můžete pěší navigaci v Google Mapách nebo v Mapy.com (dříve Mapy.cz) zcela bez placených API.",
+                            "Expand any stop to inspect its destination diagram, departing bus numbers, and routes. Choose walking navigation in Google Maps or Mapy.com (formerly Mapy.cz) with zero paid APIs."
                         )
                     )
                     HelpBullet(

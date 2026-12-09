@@ -1,5 +1,7 @@
 package cz.tenerife.doprava
 
+import cz.tenerife.doprava.core.i18n.AppLanguage
+import cz.tenerife.doprava.core.model.WalkingMapApp
 import cz.tenerife.doprava.data.gtfs.StopGroupingHelper
 import cz.tenerife.doprava.data.location.GeoPoint
 import cz.tenerife.doprava.data.location.TenerifeGeoHelper
@@ -78,5 +80,44 @@ class TenerifeGeoHelperTest {
         assertEquals(3, TenerifeGeoHelper.estimateWalkingMinutes(225.0))
         assertEquals("240 m", TenerifeGeoHelper.formatDistance(240.4))
         assertEquals("1,3 km", TenerifeGeoHelper.formatDistance(1280.0))
+    }
+
+    @Test
+    fun `buildMapyComWalkingUri uses lon lat order outdoor foot_fast and dot decimals`() {
+        val previousLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale("cs", "CZ"))
+            val direct = TenerifeGeoHelper.buildMapyComWalkingUri(
+                destinationLat = 28.459612,
+                destinationLon = -16.250734
+            )
+            assertEquals(
+                "https://mapy.com/fnc/v1/route?mapset=outdoor&end=-16.250734,28.459612&routeType=foot_fast",
+                direct
+            )
+
+            val withOrigin = TenerifeGeoHelper.buildMapyComWalkingUri(
+                destinationLat = 28.571800,
+                destinationLon = -16.327400,
+                originLat = 28.570100,
+                originLon = -16.328900
+            )
+            assertEquals(
+                "https://mapy.com/fnc/v1/route?mapset=outdoor&start=-16.328900,28.570100&end=-16.327400,28.571800&routeType=foot_fast",
+                withOrigin
+            )
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
+    }
+
+    @Test
+    fun `walking map preference enum parses safely and localizes`() {
+        assertEquals(WalkingMapApp.GOOGLE_MAPS, WalkingMapApp.fromCode(null))
+        assertEquals(WalkingMapApp.MAPY_COM, WalkingMapApp.fromCode("mapy_com"))
+        assertEquals("Google Mapy", WalkingMapApp.GOOGLE_MAPS.localizedLabel(AppLanguage.CS))
+        assertEquals("Google Maps", WalkingMapApp.GOOGLE_MAPS.localizedLabel(AppLanguage.EN))
+        assertEquals("Mapy.com", WalkingMapApp.MAPY_COM.localizedLabel(AppLanguage.CS))
+        assertEquals("Mapy.com (Mapy.cz)", WalkingMapApp.MAPY_COM.localizedChipLabel(AppLanguage.EN))
     }
 }
